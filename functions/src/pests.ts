@@ -17,12 +17,20 @@ export interface PestDiseaseInfo {
   imageUrl: string | null;
 }
 
-/** Perenual's pest/disease fields are sometimes an array of paragraphs
- * rather than a single string - join them the same way `careParts` does
- * for species care instructions. */
+/** Perenual's pest/disease text comes as a string, a list of paragraphs, or
+ * a list of { subtitle, description } sections - flatten all of them. */
 function joinTextField(value: unknown): string | null {
   if (Array.isArray(value)) {
-    const joined = value.filter((v): v is string => typeof v === "string").join("\n\n");
+    const joined = value
+      .map((v) => {
+        if (typeof v === "string") return v;
+        const section = (v ?? {}) as Record<string, unknown>;
+        return [section.subtitle, section.description]
+          .filter((t): t is string => typeof t === "string" && t.trim() !== "")
+          .join("\n");
+      })
+      .filter((t) => t.trim() !== "")
+      .join("\n\n");
     return joined || null;
   }
   return typeof value === "string" && value.trim() !== "" ? value : null;
@@ -42,12 +50,13 @@ function firstImageUrl(value: unknown): string | null {
 export function parsePestDiseaseList(raw: unknown): PestDiseaseInfo[] {
   const results = ((raw as { data?: unknown[] })?.data ?? []) as Record<string, unknown>[];
   return results.map((entry) => {
-    const scientificNames = entry.scientific_name as string[] | undefined;
+    // A plain string here, unlike the species endpoints' list.
+    const scientific = entry.scientific_name;
     const host = (entry.host as string[] | undefined) ?? (entry.host_plants as string[] | undefined) ?? [];
     return {
       id: entry.id as number,
       commonName: (entry.common_name as string | undefined) ?? "Unknown problem",
-      scientificName: scientificNames?.[0]?.toString() ?? null,
+      scientificName: joinTextField(Array.isArray(scientific) ? scientific[0] : scientific),
       family: (entry.family as string | undefined) ?? null,
       description: joinTextField(entry.description),
       solution: joinTextField(entry.solution),
@@ -75,7 +84,7 @@ export const searchPestsDiseases = onCall({ secrets: [perenualApiKey] }, async (
 
   return cachedFetch(
     getFirestore(),
-    "pest_disease_cache",
+    "pest_disease_cache_v2",
     normalizeKey(query),
     NINETY_DAYS_MS,
     () => fetchPestDiseaseListLive(query, perenualApiKey.value())

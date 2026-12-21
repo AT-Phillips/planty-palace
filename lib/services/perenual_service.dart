@@ -1,5 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
+import 'species_library.dart';
+
 class PerenualCareInfo {
   final int? wateringIntervalDays;
   final String careInstructions;
@@ -94,7 +96,8 @@ class PerenualSpeciesDetail {
   }
 }
 
-/// Looks up plant-care data and reference facts from the Perenual species
+/// Looks up plant-care data and reference facts: first in the bundled
+/// [SpeciesLibrary], then, for plants it doesn't cover, in the Perenual species
 /// database - via Cloud Functions (`searchSpecies`/`fetchSpeciesDetail`),
 /// which hold the real API key server-side and serve a shared Firestore
 /// cache, rather than calling Perenual directly with a key embedded in the
@@ -109,9 +112,13 @@ class PerenualService {
   /// no data, never an error the user has to deal with.
   Future<PerenualCareInfo?> lookupCareInfo(String speciesName) async {
     try {
-      final matches = await searchSpecies(speciesName);
-      if (matches.isEmpty) return null;
-      final detail = await fetchSpeciesDetail(matches.first.id);
+      var detail = (await SpeciesLibrary.load()).lookup(speciesName);
+      if (detail == null) {
+        // Straight to Perenual: a loose library match would be the wrong plant.
+        final matches = await _searchPerenual(speciesName);
+        if (matches.isEmpty) return null;
+        detail = await fetchSpeciesDetail(matches.first.id);
+      }
       if (detail == null) return null;
       return PerenualCareInfo(
         wateringIntervalDays: detail.wateringIntervalDays,
@@ -139,6 +146,12 @@ class PerenualService {
   Future<List<PerenualSpeciesSummary>> searchSpecies(String query) async {
     if (query.trim().isEmpty) return [];
 
+    final local = (await SpeciesLibrary.load()).search(query);
+    if (local.isNotEmpty) return local;
+    return _searchPerenual(query);
+  }
+
+  Future<List<PerenualSpeciesSummary>> _searchPerenual(String query) async {
     try {
       final result = await _functions.httpsCallable('searchSpecies').call({
         'query': query,
@@ -157,6 +170,9 @@ class PerenualService {
   }
 
   Future<PerenualSpeciesDetail?> fetchSpeciesDetail(int id) async {
+    if (SpeciesLibrary.ownsId(id)) {
+      return (await SpeciesLibrary.load()).detail(id);
+    }
     try {
       final result = await _functions.httpsCallable('fetchSpeciesDetail').call({
         'id': id,

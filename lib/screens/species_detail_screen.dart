@@ -239,7 +239,10 @@ class SpeciesDetailScreen extends StatelessWidget {
       if (species.family != null) ('Family', species.family!),
       if (species.origin != null) ('Origin', species.origin!),
       if (species.poisonousToPets != null)
-        ('Pets', species.poisonousToPets! ? 'Toxic' : 'Safe'),
+        ('Pets', species.poisonousToPets! ? 'Toxic' : 'Safe')
+      // Say so when we don't know: a missing row is easily read as "safe".
+      else if (species.family != null)
+        ('Pets', 'Not confirmed'),
       if (species.poisonousToHumans != null)
         ('Humans', species.poisonousToHumans! ? 'Toxic' : 'Safe'),
     ];

@@ -5,7 +5,7 @@ const List<(String, String)> faqEntries = [
   ),
   (
     'Where does the care and watering info come from?',
-    "Plant identification is powered by PlantNet, and care guidance (like watering frequency) comes from Perenual's plant database. You can always edit the suggested details.",
+    "Plant identification is powered by PlantNet, and care guidance (like watering frequency) comes from Thicket's own plant library, or from Perenual's database for less common plants. Pet safety in our library is based on the ASPCA's plant lists. You can always edit the suggested details.",
   ),
   (
     'What are Spaces?',

@@ -35,6 +35,22 @@ describe("parsePestDiseaseList", () => {
     assert.strictEqual(results[0].description, "First paragraph.\n\nSecond paragraph.");
   });
 
+  it("reads the sectioned text and plain-string name the live API returns", () => {
+    const [result] = parsePestDiseaseList({
+      data: [
+        {
+          id: 1,
+          scientific_name: "Aphidoidea",
+          description: [{ subtitle: "What are aphids?", description: "Small insects." }],
+          solution: [{ subtitle: "Control", description: "Rinse them off." }, { subtitle: "", description: null }],
+        },
+      ],
+    });
+    assert.strictEqual(result.scientificName, "Aphidoidea");
+    assert.strictEqual(result.description, "What are aphids?\nSmall insects.");
+    assert.strictEqual(result.solution, "Control\nRinse them off.");
+  });
+
   it("defaults missing fields to null/empty rather than throwing", () => {
     const results = parsePestDiseaseList({ data: [{ id: 1 }] });
     assert.strictEqual(results[0].commonName, "Unknown problem");

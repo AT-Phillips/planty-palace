@@ -1,0 +1,442 @@
+# scientific name|common names (first is shown)|synonyms|water days|light|care|origin|tags
+# light: L low-tolerant, M medium, B bright indirect, S sunny window, P part shade outdoors, F full sun
+# care: E easy, M moderate, H demanding.  Family and toxicity are NOT set here; build.py looks them up.
+Monstera deliciosa|Monstera, Swiss Cheese Plant, Split-Leaf Philodendron||7|B|E|Mexico and Central America|
+Monstera adansonii|Swiss Cheese Vine, Monkey Mask Monstera||7|B|E|Central and South America|
+Monstera dubia|Shingle Plant||7|B|M|Central and South America|
+Monstera siltepecana|Silver Leaf Monstera||7|B|M|Mexico and Central America|
+Monstera standleyana|Five Holes Plant||7|B|E|Central America|
+Rhaphidophora tetrasperma|Mini Monstera, Ginny Philodendron||7|B|E|Thailand and Malaysia|
+Rhaphidophora decursiva|Dragon Tail Plant||7|B|E|South and Southeast Asia|
+Epipremnum aureum|Golden Pothos, Pothos, Devil's Ivy|Scindapsus aureus|8|L|E|French Polynesia|ivy
+Epipremnum pinnatum|Cebu Blue Pothos, Dragon Tail Pothos||8|B|E|Southeast Asia and Australia|
+Scindapsus pictus|Satin Pothos, Silver Pothos||8|M|E|Southeast Asia|
+Scindapsus treubii|Sterling Silver Scindapsus||9|M|E|Southeast Asia|
+Philodendron hederaceum|Heartleaf Philodendron, Philodendron Brasil|Philodendron scandens, Philodendron cordatum, Philodendron oxycardium|7|L|E|Mexico to tropical South America|
+Philodendron erubescens|Blushing Philodendron, Pink Princess||7|B|E|Colombia|
+Philodendron gloriosum|Gloriosum Philodendron||7|B|M|Colombia|
+Philodendron melanochrysum|Black Gold Philodendron||7|B|H|Colombia|
+Philodendron verrucosum|Ecuador Philodendron||6|B|H|Costa Rica to Peru|
+Philodendron micans|Velvet Leaf Philodendron||7|M|E|Mexico and the Caribbean|
+Philodendron squamiferum|Red Bristle Philodendron||7|B|E|Northern South America|
+Philodendron pedatum|Oak Leaf Philodendron, Philodendron Florida||7|B|E|South America|
+Philodendron hastatum|Silver Sword Philodendron||7|B|E|Brazil|
+Philodendron gigas|Gigas Philodendron||7|B|M|Panama|
+Philodendron bipinnatifidum|Lacy Tree Philodendron|Philodendron selloum|7|B|E|Brazil|
+Thaumatophyllum xanadu|Xanadu Philodendron|Philodendron xanadu|7|B|E|Brazil|
+Syngonium podophyllum|Arrowhead Plant, Arrowhead Vine|Nephthytis triphylla|7|M|E|Mexico to South America|
+Syngonium wendlandii|Silver Goosefoot Plant||7|M|E|Costa Rica|
+Spathiphyllum wallisii|Peace Lily||6|L|E|Colombia and Venezuela|
+Aglaonema commutatum|Chinese Evergreen, Aglaonema||9|L|E|Philippines and Sulawesi|
+Aglaonema modestum|Chinese Evergreen||9|L|E|Southern China and Southeast Asia|
+Dieffenbachia seguine|Dumb Cane, Dieffenbachia|Dieffenbachia maculata, Dieffenbachia picta, Dieffenbachia amoena|7|M|E|Caribbean and South America|
+Zamioculcas zamiifolia|ZZ Plant, Zanzibar Gem||18|L|E|Eastern Africa|
+Anthurium andraeanum|Flamingo Flower, Anthurium||7|B|M|Colombia and Ecuador|
+Anthurium scherzerianum|Pigtail Anthurium||7|B|M|Costa Rica|
+Anthurium clarinervium|Velvet Cardboard Anthurium||7|B|M|Mexico|
+Anthurium crystallinum|Crystal Anthurium||6|B|H|Panama to Peru|
+Anthurium warocqueanum|Queen Anthurium||5|B|H|Colombia|
+Anthurium veitchii|King Anthurium||5|B|H|Colombia|
+Alocasia macrorrhizos|Giant Taro, Elephant Ear||6|B|M|Southeast Asia to Australia|
+Alocasia micholitziana|Green Velvet Alocasia, Alocasia Frydek||6|B|H|Philippines|
+Alocasia zebrina|Zebra Alocasia||6|B|H|Philippines|
+Alocasia reginula|Black Velvet Alocasia||7|B|M|Borneo|
+Alocasia cuprea|Mirror Plant||6|B|H|Borneo|
+Alocasia sanderiana|Kris Plant||6|B|H|Philippines|
+Alocasia odora|Night-Scented Lily, Elephant Ear||6|B|M|East and Southeast Asia|
+Colocasia esculenta|Taro, Elephant Ear||4|B|M|South and Southeast Asia|
+Caladium bicolor|Caladium, Angel Wings|Caladium hortulanum|5|B|M|Central and South America|
+Zantedeschia aethiopica|Calla Lily, Arum Lily||5|B|M|Southern Africa|flower
+Homalomena rubescens|Queen of Hearts||7|M|E|Southeast Asia|
+Amydrium medium|Silver Amydrium||7|B|M|Southeast Asia|
+Dracaena trifasciata|Snake Plant, Mother-in-Law's Tongue|Sansevieria trifasciata|16|L|E|West Africa|
+Dracaena angolensis|Cylindrical Snake Plant, African Spear|Sansevieria cylindrica|18|L|E|Angola|
+Dracaena masoniana|Whale Fin Snake Plant|Sansevieria masoniana|18|M|E|Central Africa|
+Dracaena marginata|Dragon Tree, Madagascar Dragon Tree|Dracaena reflexa var. angustifolia|10|M|E|Madagascar|
+Dracaena reflexa|Song of India||9|B|E|Madagascar and Mauritius|
+Dracaena fragrans|Corn Plant, Janet Craig Dracaena|Dracaena deremensis|10|L|E|Tropical Africa|
+Dracaena sanderiana|Lucky Bamboo, Ribbon Plant||7|M|E|Central Africa|
+Dracaena surculosa|Gold Dust Dracaena|Dracaena godseffiana|8|M|E|West Africa|
+Dracaena draco|Canary Islands Dragon Tree||14|S|E|Canary Islands and Morocco|
+Cordyline fruticosa|Ti Plant, Good Luck Plant|Cordyline terminalis|6|B|M|Southeast Asia and the Pacific|
+Cordyline australis|Cabbage Tree||8|S|E|New Zealand|
+Chlorophytum comosum|Spider Plant, Airplane Plant||7|M|E|Southern Africa|
+Aspidistra elatior|Cast Iron Plant||10|L|E|Japan and Taiwan|
+Asparagus setaceus|Asparagus Fern, Lace Fern|Asparagus plumosus|6|B|E|Southern and eastern Africa|fern
+Asparagus densiflorus|Foxtail Fern, Sprenger's Asparagus Fern|Asparagus aethiopicus|7|B|E|Southern Africa|fern
+Beaucarnea recurvata|Ponytail Palm, Elephant's Foot||18|S|E|Mexico|palm, succulent
+Yucca gigantea|Spineless Yucca, Yucca Cane|Yucca elephantipes, Yucca guatemalensis|14|S|E|Mexico and Central America|
+Yucca aloifolia|Spanish Bayonet||14|S|E|Southeastern United States and Mexico|
+Yucca filamentosa|Adam's Needle||14|F|E|Eastern United States|outdoor
+Ficus lyrata|Fiddle Leaf Fig||8|B|H|Western and central Africa|
+Ficus elastica|Rubber Plant, Rubber Tree||8|B|E|South and Southeast Asia|
+Ficus benjamina|Weeping Fig||7|B|M|South Asia to Australia|
+Ficus microcarpa|Ginseng Ficus, Chinese Banyan, Ficus Bonsai|Ficus retusa, Ficus nitida|7|B|M|Asia to Australia|bonsai
+Ficus benghalensis|Audrey Ficus, Banyan||8|B|E|India and Pakistan|
+Ficus pumila|Creeping Fig||5|M|M|East Asia|ivy
+Ficus maclellandii|Alii Ficus, Banana Leaf Fig|Ficus binnendijkii|8|B|E|Southeast Asia|
+Ficus carica|Common Fig, Fig Tree||6|F|M|Mediterranean and western Asia|tree, outdoor
+Pilea peperomioides|Chinese Money Plant, Pancake Plant||7|B|E|Southwestern China|
+Pilea cadierei|Aluminum Plant||6|M|E|Vietnam and China|
+Pilea involucrata|Friendship Plant||6|M|M|Central and South America|
+Pilea microphylla|Artillery Plant||6|M|E|Tropical Americas|
+Pilea depressa|Baby Tears Pilea||5|B|M|Caribbean|
+Soleirolia soleirolii|Baby's Tears, Mind-Your-Own-Business||3|M|M|Corsica and Sardinia|
+Peperomia obtusifolia|Baby Rubber Plant||10|M|E|Florida to northern South America|
+Peperomia argyreia|Watermelon Peperomia|Peperomia sandersii|8|M|M|South America|
+Peperomia caperata|Emerald Ripple Peperomia||8|M|E|Brazil|
+Peperomia prostrata|String of Turtles||9|B|M|Ecuador|
+Peperomia polybotrya|Raindrop Peperomia||9|B|E|Colombia and Peru|
+Peperomia clusiifolia|Red Edge Peperomia||10|B|E|Caribbean and Venezuela|
+Peperomia graveolens|Ruby Glow Peperomia||12|B|E|Peru|succulent
+Peperomia rotundifolia|Trailing Jade Peperomia||9|B|E|Tropical Americas|
+Peperomia tetraphylla|Peperomia Hope, Acorn Peperomia||9|B|E|Tropical regions worldwide|
+Goeppertia orbifolia|Orbifolia, Calathea Orbifolia|Calathea orbifolia|5|M|H|Bolivia|calathea
+Goeppertia makoyana|Peacock Plant|Calathea makoyana|5|M|H|Brazil|calathea
+Goeppertia insignis|Rattlesnake Plant|Calathea lancifolia, Goeppertia lancifolia, Calathea insignis|5|M|M|Brazil|calathea
+Goeppertia ornata|Pinstripe Calathea|Calathea ornata|5|M|H|Colombia and Venezuela|calathea
+Goeppertia roseopicta|Rose-Painted Calathea, Medallion Calathea|Calathea roseopicta|5|M|H|Brazil|calathea
+Goeppertia zebrina|Zebra Plant Calathea|Calathea zebrina|5|M|H|Brazil|calathea
+Goeppertia crocata|Eternal Flame|Calathea crocata|5|M|H|Brazil|calathea
+Goeppertia rufibarba|Velvet Calathea, Furry Feather|Calathea rufibarba|5|M|M|Brazil|calathea
+Goeppertia warszewiczii|Jungle Velvet Calathea|Calathea warszewiczii|5|M|H|Central America|calathea
+Goeppertia kegeljanii|Network Calathea|Calathea musaica, Goeppertia musaica|5|M|M|Brazil|calathea
+Maranta leuconeura|Prayer Plant||5|M|M|Brazil|
+Stromanthe thalia|Triostar Stromanthe|Stromanthe sanguinea|5|M|H|Brazil|
+Ctenanthe burle-marxii|Fishbone Prayer Plant||5|M|M|Brazil|
+Ctenanthe oppenheimiana|Never Never Plant||5|M|M|Brazil|
+Ctenanthe setosa|Grey Star||6|M|M|Brazil|
+Strelitzia reginae|Bird of Paradise||7|S|M|South Africa|flower
+Strelitzia nicolai|Giant White Bird of Paradise||7|S|M|Southern Africa|
+Musa acuminata|Banana Plant, Dwarf Cavendish Banana||4|S|M|Southeast Asia|
+Musa basjoo|Hardy Banana||4|F|M|Southern China|outdoor
+Ensete ventricosum|Ethiopian Banana||5|S|M|Eastern Africa|
+Heliconia psittacorum|Parrot's Beak, Lobster Claw||4|S|M|Caribbean and South America|flower
+Pachira aquatica|Money Tree, Guiana Chestnut||9|B|E|Mexico to South America|
+Heptapleurum arboricola|Dwarf Umbrella Tree, Schefflera|Schefflera arboricola|8|B|E|Taiwan and Hainan|
+Heptapleurum actinophyllum|Umbrella Tree, Umbrella Plant|Schefflera actinophylla, Brassaia actinophylla|8|B|E|Australia and New Guinea|
+Hedera helix|English Ivy||6|M|M|Europe and western Asia|ivy
+Hedera canariensis|Canary Island Ivy, Algerian Ivy|Hedera algeriensis|6|M|M|Canary Islands and North Africa|ivy
+Fatsia japonica|Japanese Aralia||6|M|E|Japan and Korea|
+Fatshedera lizei|Tree Ivy, Aralia Ivy||6|M|E|Garden hybrid|ivy
+Polyscias fruticosa|Ming Aralia||7|B|M|Polynesia|
+Polyscias scutellaria|Shield Aralia, Balfour Aralia|Polyscias balfouriana|7|B|M|Southwestern Pacific|
+Plerandra elegantissima|False Aralia|Schefflera elegantissima, Dizygotheca elegantissima|7|B|M|New Caledonia|
+Codiaeum variegatum|Croton, Garden Croton||5|S|M|Southeast Asia and the Pacific|
+Euphorbia pulcherrima|Poinsettia||6|B|M|Mexico|flower
+Euphorbia milii|Crown of Thorns||12|S|E|Madagascar|succulent
+Euphorbia tirucalli|Pencil Cactus, Firestick||16|S|E|Africa|succulent, cactus
+Euphorbia trigona|African Milk Tree||16|S|E|Central Africa|succulent, cactus
+Euphorbia lactea|Coral Cactus, Mottled Spurge||16|S|E|Tropical Asia|succulent, cactus
+Euphorbia obesa|Baseball Plant||20|S|M|South Africa|succulent
+Euphorbia ingens|Candelabra Tree||18|S|E|Southern Africa|succulent, cactus
+Acalypha hispida|Chenille Plant||4|B|M|Pacific Islands|flower
+Jatropha podagrica|Buddha Belly Plant||16|S|E|Central America|succulent
+Tradescantia zebrina|Wandering Dude, Inch Plant, Wandering Jew||7|B|E|Mexico to Colombia|
+Tradescantia fluminensis|Small-Leaf Spiderwort||6|B|E|South America|
+Tradescantia pallida|Purple Heart|Setcreasea pallida, Setcreasea purpurea|7|S|E|Mexico|
+Tradescantia spathacea|Moses in the Cradle, Oyster Plant|Rhoeo spathacea, Rhoeo discolor|8|B|E|Mexico and Central America|
+Tradescantia nanouk|Nanouk Tradescantia||7|B|E|Garden cultivar|
+Callisia repens|Turtle Vine||7|B|E|Tropical Americas|
+Hoya carnosa|Wax Plant, Hoya||11|B|E|East Asia to Australia|
+Hoya kerrii|Sweetheart Hoya||15|B|E|Southeast Asia|succulent
+Hoya pubicalyx|Pink Silver Hoya||11|B|E|Philippines|
+Hoya linearis|Linearis Hoya||7|B|M|Himalayas|
+Hoya australis|Honey Plant||11|B|E|Australia and the Pacific|
+Hoya obovata|Obovata Hoya||12|B|E|Indonesia and Thailand|
+Hoya curtisii|Tiny Leaf Hoya||9|B|M|Southeast Asia|
+Hoya bella|Beautiful Hoya|Hoya lanceolata subsp. bella|7|B|M|Himalayas and Myanmar|
+Hoya compacta|Hindu Rope Plant||13|B|M|Garden cultivar|
+Ceropegia woodii|String of Hearts, Rosary Vine||12|B|E|Southern Africa|succulent
+Stephanotis floribunda|Madagascar Jasmine|Marsdenia floribunda|6|B|M|Madagascar|flower
+Dischidia nummularia|String of Nickels||7|B|M|Southeast Asia and Australia|
+Dischidia ovata|Watermelon Dischidia||8|B|M|New Guinea and Australia|
+Adenium obesum|Desert Rose||14|S|M|Africa and Arabia|succulent
+Nerium oleander|Oleander||6|F|E|Mediterranean to Asia|outdoor
+Catharanthus roseus|Madagascar Periwinkle, Vinca||4|F|E|Madagascar|flower, outdoor
+Mandevilla sanderi|Mandevilla, Dipladenia|Dipladenia sanderi|5|S|M|Brazil|flower
+Plumeria rubra|Frangipani, Plumeria||9|F|M|Mexico and Central America|flower, tree
+Pachypodium lamerei|Madagascar Palm||16|S|E|Madagascar|succulent
+Stapelia gigantea|Starfish Flower, Carrion Plant||16|S|E|Southern Africa|succulent
+Curio rowleyanus|String of Pearls|Senecio rowleyanus|14|B|M|Southwestern Africa|succulent
+Curio radicans|String of Bananas|Senecio radicans|14|B|E|Southern Africa|succulent
+Curio repens|Blue Chalksticks|Senecio serpens|15|S|E|South Africa|succulent
+Curio herreanus|String of Watermelons|Senecio herreianus|14|B|E|Namibia|succulent
+Senecio macroglossus|Wax Ivy||10|B|E|Southern Africa|ivy
+Senecio peregrinus|String of Dolphins||13|B|M|Garden hybrid|succulent
+Crassula ovata|Jade Plant, Money Plant|Crassula argentea|15|S|E|South Africa and Mozambique|succulent
+Crassula perforata|String of Buttons||15|S|E|South Africa|succulent
+Crassula muscosa|Watch Chain||14|S|E|Southern Africa|succulent
+Crassula capitella|Campfire Plant||15|S|E|Southern Africa|succulent
+Crassula arborescens|Silver Jade Plant||16|S|E|South Africa|succulent
+Echeveria elegans|Mexican Snowball||14|S|E|Mexico|succulent
+Echeveria agavoides|Lipstick Echeveria||14|S|E|Mexico|succulent
+Echeveria secunda|Blue Echeveria, Hens and Chicks|Echeveria glauca|14|S|E|Mexico|succulent
+Echeveria pulvinata|Plush Plant|| 14|S|E|Mexico|succulent
+Echeveria laui|Laui Echeveria||15|S|M|Mexico|succulent
+Sempervivum tectorum|Hens and Chicks, Houseleek||14|F|E|Southern Europe|succulent, outdoor
+Sedum morganianum|Burro's Tail, Donkey Tail||15|S|M|Mexico|succulent
+Sedum rubrotinctum|Jelly Bean Plant, Pork and Beans||15|S|E|Garden hybrid|succulent
+Sedum acre|Goldmoss Stonecrop||12|F|E|Europe|succulent, outdoor
+Sedum rupestre|Angelina Stonecrop|Petrosedum rupestre|12|F|E|Europe|succulent, outdoor
+Hylotelephium spectabile|Showy Stonecrop, Autumn Joy Sedum|Sedum spectabile|10|F|E|China and Korea|succulent, outdoor
+Graptopetalum paraguayense|Ghost Plant||14|S|E|Mexico|succulent
+Pachyphytum oviferum|Moonstones||15|S|E|Mexico|succulent
+Kalanchoe blossfeldiana|Flaming Katy, Kalanchoe||11|S|E|Madagascar|succulent, flower
+Kalanchoe tomentosa|Panda Plant||15|S|E|Madagascar|succulent
+Kalanchoe daigremontiana|Mother of Thousands|Bryophyllum daigremontianum|14|S|E|Madagascar|succulent
+Kalanchoe luciae|Flapjack, Paddle Plant|Kalanchoe thyrsiflora|14|S|E|Southern Africa|succulent
+Kalanchoe beharensis|Felt Bush, Velvet Leaf||15|S|E|Madagascar|succulent
+Kalanchoe delagoensis|Chandelier Plant, Mother of Millions|Kalanchoe tubiflora, Bryophyllum delagoense|14|S|E|Madagascar|succulent
+Aeonium arboreum|Tree Aeonium, Black Rose||11|S|E|Canary Islands|succulent
+Cotyledon tomentosa|Bear's Paw||15|S|M|South Africa|succulent
+Aloe vera|Aloe Vera|Aloe barbadensis|16|S|E|Arabian Peninsula|succulent
+Aloe arborescens|Candelabra Aloe, Torch Aloe||15|S|E|Southern Africa|succulent
+Aloe juvenna|Tiger Tooth Aloe||15|S|E|Kenya|succulent
+Aristaloe aristata|Lace Aloe|Aloe aristata|15|B|E|Southern Africa|succulent
+Gonialoe variegata|Partridge Breast Aloe, Tiger Aloe|Aloe variegata|16|S|E|Southern Africa|succulent
+Haworthiopsis attenuata|Zebra Haworthia, Zebra Plant|Haworthia attenuata|15|B|E|South Africa|succulent
+Haworthiopsis fasciata|Zebra Plant Haworthia|Haworthia fasciata|15|B|E|South Africa|succulent
+Haworthia cooperi|Cooper's Haworthia||14|B|E|South Africa|succulent
+Haworthia truncata|Horse's Teeth||16|B|M|South Africa|succulent
+Haworthia cymbiformis|Cathedral Window Haworthia||14|B|E|South Africa|succulent
+Gasteria bicolor|Lawyer's Tongue, Gasteria||15|B|E|South Africa|succulent
+Agave americana|Century Plant||18|F|E|Mexico and southern United States|succulent
+Agave attenuata|Foxtail Agave||15|S|E|Mexico|succulent
+Agave victoriae-reginae|Queen Victoria Agave||18|S|E|Mexico|succulent
+Lithops lesliei|Living Stones||28|S|H|Southern Africa|succulent
+Portulacaria afra|Elephant Bush, Dwarf Jade||13|S|E|Southern Africa|succulent, bonsai
+Portulaca grandiflora|Moss Rose||6|F|E|South America|succulent, flower, outdoor
+Delosperma cooperi|Hardy Ice Plant||12|F|E|South Africa|succulent, outdoor
+Opuntia microdasys|Bunny Ears Cactus||20|S|E|Mexico|cactus, succulent
+Opuntia ficus-indica|Prickly Pear||20|F|E|Mexico|cactus, succulent
+Mammillaria elongata|Ladyfinger Cactus||18|S|E|Mexico|cactus, succulent
+Mammillaria hahniana|Old Lady Cactus||18|S|E|Mexico|cactus, succulent
+Mammillaria bombycina|Silken Pincushion||18|S|E|Mexico|cactus, succulent
+Echinocactus grusonii|Golden Barrel Cactus|Kroenleinia grusonii|20|S|E|Mexico|cactus, succulent
+Echinopsis chamaecereus|Peanut Cactus|Chamaecereus silvestrii|16|S|E|Argentina|cactus, succulent
+Gymnocalycium mihanovichii|Moon Cactus, Chin Cactus||16|B|E|Paraguay|cactus, succulent
+Astrophytum asterias|Star Cactus, Sand Dollar Cactus||20|S|M|Texas and Mexico|cactus, succulent
+Astrophytum myriostigma|Bishop's Cap||20|S|E|Mexico|cactus, succulent
+Cephalocereus senilis|Old Man Cactus||20|S|E|Mexico|cactus, succulent
+Cereus repandus|Peruvian Apple Cactus|Cereus peruvianus|18|S|E|South America|cactus, succulent
+Parodia magnifica|Ball Cactus|Notocactus magnificus|17|S|E|Brazil|cactus, succulent
+Carnegiea gigantea|Saguaro||25|F|M|Sonoran Desert|cactus, succulent
+Pilosocereus pachycladus|Blue Torch Cactus||17|S|E|Brazil|cactus, succulent
+Schlumbergera truncata|Thanksgiving Cactus, Holiday Cactus||8|B|E|Brazil|cactus, flower
+Schlumbergera bridgesii|Christmas Cactus|Schlumbergera buckleyi|8|B|E|Brazil|cactus, flower
+Rhipsalidopsis gaertneri|Easter Cactus|Hatiora gaertneri, Schlumbergera gaertneri|8|B|M|Brazil|cactus, flower
+Rhipsalis baccifera|Mistletoe Cactus|Rhipsalis cassutha|9|B|E|Tropical Americas and Africa|cactus
+Disocactus anguliger|Fishbone Cactus, Ric Rac Cactus|Epiphyllum anguliger, Selenicereus anthonyanus|10|B|E|Mexico|cactus
+Epiphyllum oxypetalum|Queen of the Night||9|B|E|Mexico and Central America|cactus, flower
+Aporocactus flagelliformis|Rat Tail Cactus|Disocactus flagelliformis|13|S|E|Mexico|cactus
+Nephrolepis exaltata|Boston Fern, Sword Fern||3|M|M|Tropical Americas|fern
+Nephrolepis obliterata|Kimberly Queen Fern||4|B|E|Australia and New Guinea|fern
+Nephrolepis cordifolia|Lemon Button Fern||4|M|E|Tropical Asia and Australia|fern
+Adiantum raddianum|Maidenhair Fern||2|M|H|South America|fern
+Adiantum capillus-veneris|Southern Maidenhair Fern||2|M|H|Widespread in warm regions|fern
+Asplenium nidus|Bird's Nest Fern||6|M|M|Tropical Asia, Africa and Australia|fern
+Platycerium bifurcatum|Staghorn Fern||8|B|M|Australia and New Guinea|fern
+Phlebodium aureum|Blue Star Fern, Golden Polypody||6|M|E|Tropical Americas|fern
+Davallia fejeensis|Rabbit's Foot Fern||5|M|M|Fiji|fern
+Pellaea rotundifolia|Button Fern||6|M|M|New Zealand|fern
+Pteris cretica|Cretan Brake Fern, Silver Ribbon Fern||4|M|M|Europe, Asia and Africa|fern
+Cyrtomium falcatum|Japanese Holly Fern||6|M|E|East Asia|fern
+Athyrium niponicum|Japanese Painted Fern||4|P|E|East Asia|fern, outdoor
+Matteuccia struthiopteris|Ostrich Fern||4|P|E|Northern Hemisphere|fern, outdoor
+Microsorum musifolium|Crocodile Fern||6|M|M|Southeast Asia|fern
+Selaginella kraussiana|Spikemoss||3|M|H|Africa|fern
+Chamaedorea elegans|Parlor Palm||8|L|E|Mexico and Guatemala|palm
+Chamaedorea seifrizii|Bamboo Palm||7|M|E|Mexico and Central America|palm
+Dypsis lutescens|Areca Palm, Butterfly Palm|Chrysalidocarpus lutescens|6|B|M|Madagascar|palm
+Howea forsteriana|Kentia Palm||8|L|E|Lord Howe Island|palm
+Rhapis excelsa|Lady Palm||7|M|E|Southern China|palm
+Livistona chinensis|Chinese Fan Palm||7|B|E|Japan and Taiwan|palm
+Phoenix roebelenii|Pygmy Date Palm||6|B|M|Southeast Asia|palm
+Caryota mitis|Fishtail Palm||5|B|M|Southeast Asia|palm
+Licuala grandis|Ruffled Fan Palm||5|M|H|Vanuatu and Solomon Islands|palm
+Cocos nucifera|Coconut Palm||4|S|H|Tropical Pacific|palm, tree
+Trachycarpus fortunei|Windmill Palm||8|F|E|China|palm, outdoor
+Cycas revoluta|Sago Palm||13|S|E|Japan|palm
+Phalaenopsis amabilis|Moth Orchid, Phalaenopsis Orchid||8|B|E|Southeast Asia and Australia|orchid, flower
+Phalaenopsis aphrodite|Moth Orchid, Moon Orchid||8|B|E|Philippines and Taiwan|orchid, flower
+Dendrobium nobile|Noble Dendrobium, Dendrobium Orchid||8|B|M|Asia|orchid, flower
+Cattleya labiata|Crimson Cattleya, Corsage Orchid||8|B|M|Brazil|orchid, flower
+Oncidium sphacelatum|Dancing Lady Orchid||7|B|M|Mexico to Venezuela|orchid, flower
+Cymbidium aloifolium|Aloe-Leafed Cymbidium, Cymbidium Orchid||7|B|M|Asia|orchid, flower
+Paphiopedilum insigne|Slipper Orchid||6|M|M|Northeastern India|orchid, flower
+Vanda coerulea|Blue Vanda||2|S|H|India to southern China|orchid, flower
+Ludisia discolor|Jewel Orchid||6|M|M|Southeast Asia|orchid
+Vanilla planifolia|Vanilla Orchid||5|B|H|Mexico and Central America|orchid
+Tillandsia ionantha|Air Plant, Sky Plant||5|B|E|Mexico and Central America|air plant
+Tillandsia xerographica|King of Air Plants||8|B|E|Mexico and Central America|air plant
+Tillandsia usneoides|Spanish Moss||3|B|M|Americas|air plant
+Tillandsia caput-medusae|Medusa's Head||6|B|E|Mexico and Central America|air plant
+Guzmania lingulata|Scarlet Star Bromeliad||7|B|E|Tropical Americas|bromeliad
+Aechmea fasciata|Urn Plant, Silver Vase Bromeliad||8|B|E|Brazil|bromeliad
+Neoregelia carolinae|Blushing Bromeliad||7|B|E|Brazil|bromeliad
+Vriesea splendens|Flaming Sword|Lutheria splendens|7|B|E|Northern South America|bromeliad
+Cryptanthus bivittatus|Earth Star||7|B|E|Brazil|bromeliad
+Billbergia nutans|Queen's Tears||8|B|E|South America|bromeliad
+Ananas comosus|Pineapple||8|S|E|South America|bromeliad
+Begonia maculata|Polka Dot Begonia, Angel Wing Begonia||6|B|M|Brazil|
+Begonia rex|Rex Begonia, Painted Leaf Begonia||6|M|M|India and China|
+Begonia masoniana|Iron Cross Begonia||6|M|M|China and Vietnam|
+Begonia semperflorens|Wax Begonia|Begonia cucullata|5|B|E|South America|flower
+Begonia bowerae|Eyelash Begonia||6|M|M|Mexico|
+Streptocarpus ionanthus|African Violet|Saintpaulia ionantha|6|B|M|Tanzania and Kenya|flower
+Aeschynanthus radicans|Lipstick Plant||7|B|M|Southeast Asia|flower
+Nematanthus gregarius|Goldfish Plant||6|B|M|Brazil|flower
+Sinningia speciosa|Gloxinia||5|B|M|Brazil|flower
+Episcia cupreata|Flame Violet||5|M|M|Colombia and Venezuela|flower
+Fittonia albivenis|Nerve Plant, Mosaic Plant|Fittonia verschaffeltii|4|M|M|South America|
+Hypoestes phyllostachya|Polka Dot Plant||4|B|E|Madagascar and Africa|
+Aphelandra squarrosa|Zebra Plant||5|B|H|Brazil|flower
+Strobilanthes dyeriana|Persian Shield||5|B|M|Myanmar|
+Hemigraphis alternata|Red Flame Ivy, Waffle Plant||5|M|E|Southeast Asia|ivy
+Thunbergia alata|Black-Eyed Susan Vine||4|F|E|Eastern Africa|flower, outdoor
+Coleus scutellarioides|Coleus|Solenostemon scutellarioides, Plectranthus scutellarioides, Coleus blumei|4|B|E|Southeast Asia and Australia|
+Plectranthus verticillatus|Swedish Ivy|Plectranthus australis|6|B|E|Southern Africa|ivy
+Coleus amboinicus|Cuban Oregano|Plectranthus amboinicus|8|S|E|Africa and Arabia|herb
+Gynura aurantiaca|Purple Passion Plant||6|B|M|Southeast Asia|
+Oxalis triangularis|Purple Shamrock, False Shamrock||6|B|E|Brazil|
+Dionaea muscipula|Venus Flytrap||2|F|H|North and South Carolina|carnivorous
+Nepenthes alata|Winged Pitcher Plant, Tropical Pitcher Plant||3|B|H|Philippines|carnivorous
+Sarracenia purpurea|Purple Pitcher Plant||2|F|M|Eastern North America|carnivorous
+Drosera capensis|Cape Sundew||2|S|M|South Africa|carnivorous
+Pinguicula moranensis|Mexican Butterwort||5|B|M|Mexico and Guatemala|carnivorous
+Araucaria heterophylla|Norfolk Island Pine|Araucaria excelsa|7|B|E|Norfolk Island|tree
+Radermachera sinica|China Doll Plant||5|B|M|China and Taiwan|
+Clusia rosea|Autograph Tree||9|B|E|Caribbean|
+Podocarpus macrophyllus|Buddhist Pine, Yew Pine||8|B|E|Japan and China|bonsai
+Coffea arabica|Coffee Plant||5|B|M|Ethiopia|
+Cissus alata|Grape Ivy|Cissus rhombifolia|7|M|E|Tropical Americas|ivy
+Cissus discolor|Rex Begonia Vine||5|M|H|Southeast Asia|
+Cissus quadrangularis|Veld Grape||14|S|E|Africa and Asia|succulent
+Saxifraga stolonifera|Strawberry Begonia||6|M|E|East Asia|
+Clivia miniata|Natal Lily, Kaffir Lily||10|M|E|South Africa|flower
+Hippeastrum puniceum|Amaryllis, Barbados Lily||7|B|E|Tropical Americas|flower
+Cyclamen persicum|Florist's Cyclamen||5|B|M|Eastern Mediterranean|flower
+Hibiscus rosa-sinensis|Chinese Hibiscus, Tropical Hibiscus||3|S|M|Tropical Asia|flower
+Abutilon pictum|Flowering Maple|Callianthe picta|4|B|M|South America|flower
+Gardenia jasminoides|Gardenia, Cape Jasmine||4|B|H|East Asia|flower
+Ixora coccinea|Jungle Geranium||4|S|M|Southern India and Sri Lanka|flower
+Jasminum polyanthum|Pink Jasmine||4|S|M|China and Myanmar|flower
+Jasminum sambac|Arabian Jasmine||4|S|M|South Asia|flower
+Jasminum officinale|Common Jasmine||5|F|M|Caucasus to China|flower, outdoor
+Murraya paniculata|Orange Jasmine||6|S|M|South Asia to Australia|flower
+Citrus limon|Lemon Tree||5|S|M|Asia|tree
+Citrus sinensis|Orange Tree, Sweet Orange||5|S|M|Asia|tree
+Citrus aurantiifolia|Key Lime, Lime Tree||5|S|M|Southeast Asia|tree
+Persea americana|Avocado Tree||5|S|M|Mexico and Central America|tree
+Olea europaea|Olive Tree||10|F|E|Mediterranean|tree
+Laurus nobilis|Bay Laurel||7|F|E|Mediterranean|tree, herb
+Mimosa pudica|Sensitive Plant||4|S|M|Tropical Americas|
+Muehlenbeckia complexa|Maidenhair Vine, Angel Vine||4|B|E|New Zealand|
+Carludovica palmata|Panama Hat Plant||5|M|M|Mexico to Bolivia|palm
+Ledebouria socialis|Silver Squill|Scilla violacea|14|B|E|South Africa|succulent
+Albuca spiralis|Frizzle Sizzle||12|S|M|South Africa|succulent
+Cyperus alternifolius|Umbrella Papyrus|Cyperus involucratus|2|S|E|Africa|
+Ocimum basilicum|Basil||2|F|E|Tropical Asia|herb
+Mentha spicata|Spearmint, Mint||3|P|E|Europe and Asia|herb
+Mentha piperita|Peppermint||3|P|E|Europe|herb
+Salvia rosmarinus|Rosemary|Rosmarinus officinalis|9|F|E|Mediterranean|herb
+Thymus vulgaris|Thyme||8|F|E|Mediterranean|herb
+Origanum vulgare|Oregano||8|F|E|Mediterranean and Eurasia|herb
+Salvia officinalis|Sage||8|F|E|Mediterranean|herb
+Petroselinum crispum|Parsley||4|F|E|Mediterranean|herb
+Coriandrum sativum|Cilantro, Coriander||3|F|M|Mediterranean and western Asia|herb
+Allium schoenoprasum|Chives||4|F|E|Europe, Asia and North America|herb
+Anethum graveolens|Dill||4|F|E|Mediterranean and western Asia|herb
+Melissa officinalis|Lemon Balm||4|P|E|Mediterranean and central Asia|herb
+Cymbopogon citratus|Lemongrass||4|F|E|South and Southeast Asia|herb
+Lavandula angustifolia|English Lavender, Lavender||10|F|E|Mediterranean|herb, flower
+Lavandula stoechas|Spanish Lavender||10|F|E|Mediterranean|herb, flower
+Solanum lycopersicum|Tomato|Lycopersicon esculentum|2|F|M|Western South America|vegetable
+Capsicum annuum|Pepper, Chili Pepper||3|F|M|Mexico and Central America|vegetable
+Fragaria ananassa|Strawberry||3|F|E|Garden hybrid|vegetable
+Rosa chinensis|China Rose, Rose||4|F|M|China|flower, outdoor
+Rosa rugosa|Rugosa Rose, Rose Bush||6|F|E|East Asia|flower, outdoor
+Tulipa gesneriana|Tulip, Garden Tulip||7|F|E|Turkey and central Asia|flower, outdoor
+Narcissus pseudonarcissus|Daffodil||7|F|E|Western Europe|flower, outdoor
+Narcissus tazetta|Paperwhite||6|S|E|Mediterranean|flower
+Hyacinthus orientalis|Hyacinth||6|F|E|Eastern Mediterranean|flower, outdoor
+Crocus vernus|Spring Crocus||8|F|E|Alps and southern Europe|flower, outdoor
+Helianthus annuus|Sunflower||4|F|E|North America|flower, outdoor
+Bellis perennis|English Daisy, Daisy||4|F|E|Europe|flower, outdoor
+Leucanthemum vulgare|Oxeye Daisy|Chrysanthemum leucanthemum|6|F|E|Europe and Asia|flower, outdoor
+Gerbera jamesonii|Gerbera Daisy||5|F|M|South Africa|flower
+Tagetes erecta|African Marigold, Marigold||4|F|E|Mexico|flower, outdoor
+Tagetes patula|French Marigold||4|F|E|Mexico|flower, outdoor
+Calendula officinalis|Pot Marigold||4|F|E|Mediterranean|flower, outdoor
+Petunia hybrida|Petunia|Petunia atkinsiana|3|F|E|Garden hybrid|flower, outdoor
+Pelargonium hortorum|Zonal Geranium, Geranium||6|F|E|Garden hybrid|flower
+Pelargonium peltatum|Ivy Geranium||6|F|E|South Africa|flower, ivy
+Pelargonium graveolens|Rose Geranium||7|F|E|Southern Africa|flower, herb
+Hydrangea macrophylla|Bigleaf Hydrangea||3|P|M|Japan|flower, outdoor
+Hydrangea paniculata|Panicle Hydrangea||4|F|E|East Asia|flower, outdoor
+Lilium longiflorum|Easter Lily||5|F|M|Japan and Taiwan|flower
+Lilium lancifolium|Tiger Lily|Lilium tigrinum|5|F|E|East Asia|flower, outdoor
+Hemerocallis fulva|Orange Daylily||6|F|E|Asia|flower, outdoor
+Paeonia lactiflora|Chinese Peony, Peony||6|F|E|China and Siberia|flower, outdoor
+Paeonia officinalis|Common Peony||6|F|E|Southern Europe|flower, outdoor
+Zinnia elegans|Zinnia||4|F|E|Mexico|flower, outdoor
+Viola tricolor|Wild Pansy, Pansy||4|P|E|Europe|flower, outdoor
+Dianthus caryophyllus|Carnation||5|F|E|Mediterranean|flower, outdoor
+Chrysanthemum morifolium|Chrysanthemum, Mum||4|F|E|China|flower
+Dahlia pinnata|Dahlia||4|F|M|Mexico|flower, outdoor
+Iris germanica|Bearded Iris||8|F|E|Mediterranean|flower, outdoor
+Rhododendron simsii|Azalea, Indian Azalea||4|B|M|East Asia|flower
+Camellia japonica|Japanese Camellia||5|P|M|East Asia|flower, outdoor
+Camellia sinensis|Tea Plant||5|P|M|East Asia|outdoor
+Ipomoea purpurea|Common Morning Glory||4|F|E|Mexico and Central America|flower, outdoor
+Ipomoea batatas|Sweet Potato Vine||4|F|E|Tropical Americas|outdoor
+Papaver rhoeas|Common Poppy||6|F|E|Europe and Asia|flower, outdoor
+Antirrhinum majus|Snapdragon||4|F|E|Mediterranean|flower, outdoor
+Cosmos bipinnatus|Garden Cosmos||6|F|E|Mexico|flower, outdoor
+Syringa vulgaris|Common Lilac||8|F|E|Southeastern Europe|flower, outdoor
+Alcea rosea|Hollyhock||5|F|E|Garden origin|flower, outdoor
+Digitalis purpurea|Common Foxglove||5|P|E|Europe|flower, outdoor
+Clematis vitalba|Old Man's Beard, Clematis||5|F|M|Europe|flower, outdoor
+Bougainvillea glabra|Lesser Bougainvillea||8|F|M|Brazil|flower
+Bougainvillea spectabilis|Great Bougainvillea||8|F|M|South America|flower
+Wisteria sinensis|Chinese Wisteria||7|F|M|China|flower, outdoor
+Gladiolus dalenii|Gladiolus, Sword Lily||4|F|E|Africa and Madagascar|flower, outdoor
+Primula vulgaris|Common Primrose||4|P|E|Europe|flower, outdoor
+Symphyotrichum novae-angliae|New England Aster|Aster novae-angliae|5|F|E|Eastern North America|flower, outdoor
+Impatiens walleriana|Busy Lizzie, Impatiens||3|P|E|Eastern Africa|flower
+Fuchsia magellanica|Hardy Fuchsia||3|P|M|Chile and Argentina|flower, outdoor
+Lantana camara|Lantana||6|F|E|Tropical Americas|flower, outdoor
+Hosta plantaginea|Plantain Lily, Hosta||5|P|E|China|outdoor
+Hosta sieboldiana|Siebold's Plantain Lily||5|P|E|Japan|outdoor
+Heuchera sanguinea|Coral Bells||6|P|E|Southwestern North America|outdoor
+Echinacea purpurea|Purple Coneflower||7|F|E|Eastern United States|flower, outdoor
+Rudbeckia hirta|Black-Eyed Susan||6|F|E|North America|flower, outdoor
+Convallaria majalis|Lily of the Valley||5|P|E|Europe and Asia|flower, outdoor
+Helleborus niger|Christmas Rose||6|P|E|Alps|flower, outdoor
+Buxus sempervirens|Common Boxwood||8|P|E|Europe and North Africa|outdoor
+Acer palmatum|Japanese Maple||5|P|M|Japan and Korea|tree, outdoor, bonsai
+Acer saccharum|Sugar Maple||8|F|E|Eastern North America|tree, outdoor
+Acer rubrum|Red Maple||7|F|E|Eastern North America|tree, outdoor
+Quercus robur|English Oak||10|F|E|Europe|tree, outdoor
+Quercus alba|White Oak||10|F|E|Eastern North America|tree, outdoor
+Quercus rubra|Northern Red Oak||10|F|E|Eastern North America|tree, outdoor
+Pinus strobus|Eastern White Pine||10|F|E|Eastern North America|tree, outdoor
+Pinus sylvestris|Scots Pine||10|F|E|Europe and Asia|tree, outdoor
+Betula pendula|Silver Birch||7|F|E|Europe and Asia|tree, outdoor
+Salix babylonica|Weeping Willow||5|F|E|China|tree, outdoor
+Ulmus parvifolia|Chinese Elm||5|F|E|East Asia|tree, bonsai, outdoor
+Magnolia grandiflora|Southern Magnolia||8|F|E|Southeastern United States|tree, outdoor, flower
+Cornus florida|Flowering Dogwood||6|P|M|Eastern North America|tree, outdoor, flower
+Prunus serrulata|Japanese Cherry||7|F|M|East Asia|tree, outdoor, flower
+Lagerstroemia indica|Crepe Myrtle||8|F|E|Asia|tree, outdoor, flower
+Malus domestica|Apple Tree||7|F|M|Central Asia|tree, outdoor
+Prunus persica|Peach Tree||6|F|M|China|tree, outdoor
+Picea abies|Norway Spruce||9|F|E|Europe|tree, outdoor
+Picea glauca|White Spruce, Dwarf Alberta Spruce||8|F|E|North America|tree, outdoor
+Thuja occidentalis|Arborvitae, White Cedar||7|F|E|Eastern North America|tree, outdoor
+Juniperus procumbens|Garden Juniper, Juniper Bonsai||6|F|M|Japan|bonsai, outdoor
+Juniperus chinensis|Chinese Juniper||8|F|E|East Asia|tree, bonsai, outdoor
+Cupressus sempervirens|Italian Cypress||10|F|E|Eastern Mediterranean|tree, outdoor
+Sequoia sempervirens|Coast Redwood||5|F|M|California and Oregon|tree, outdoor
+Ginkgo biloba|Ginkgo, Maidenhair Tree||9|F|E|China|tree, outdoor
