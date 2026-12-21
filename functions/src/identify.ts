@@ -49,15 +49,25 @@ export function parseIdentifyResults(data: Record<string, unknown>): PlantSugges
     .slice(0, 5);
 }
 
+/** Whether [path] is a temp upload belonging to [uid]. The function reads and
+ * then deletes this file with admin rights, which bypass the Storage rules,
+ * so without this check any signed-in user could delete anyone's photos. */
+export function isOwnTempUpload(path: unknown, uid: string): path is string {
+  return typeof path === "string" && path.startsWith(`identify_temp/${uid}/`);
+}
+
 export const identifyPlant = onCall(
   { secrets: [plantNetApiKey], timeoutSeconds: 60 },
   async (request) => {
     const uid = request.auth?.uid;
     if (!uid) throw new HttpsError("unauthenticated", "Sign-in required.");
 
-    const imagePath = request.data?.imagePath as string | undefined;
+    const imagePath = request.data?.imagePath as unknown;
     const organ = (request.data?.organ as string | undefined) ?? "leaf";
     if (!imagePath) throw new HttpsError("invalid-argument", "imagePath is required.");
+    if (!isOwnTempUpload(imagePath, uid)) {
+      throw new HttpsError("permission-denied", "That photo isn't yours to identify.");
+    }
 
     const file = getStorage().bucket().file(imagePath);
     try {

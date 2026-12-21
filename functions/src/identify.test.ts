@@ -1,7 +1,7 @@
 import * as assert from "assert";
 import "./test-setup";
 import { getFirestore } from "firebase-admin/firestore";
-import { checkAndIncrementRateLimit, parseIdentifyResults } from "./identify";
+import { checkAndIncrementRateLimit, isOwnTempUpload, parseIdentifyResults } from "./identify";
 
 const db = getFirestore();
 
@@ -59,5 +59,15 @@ describe("checkAndIncrementRateLimit", () => {
     await assert.rejects(checkAndIncrementRateLimit(db, uid), (err: any) => {
       return err.code === "resource-exhausted";
     });
+  });
+});
+
+describe("isOwnTempUpload", () => {
+  it("accepts only the caller's own temp uploads", () => {
+    assert.ok(isOwnTempUpload("identify_temp/alice/1.jpg", "alice"));
+    assert.ok(!isOwnTempUpload("identify_temp/bob/1.jpg", "alice"));
+    assert.ok(!isOwnTempUpload("identify_temp/alice2/1.jpg", "alice"));
+    assert.ok(!isOwnTempUpload("plant_photos/alice/p1/1.jpg", "alice"));
+    assert.ok(!isOwnTempUpload(42, "alice"));
   });
 });
