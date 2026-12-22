@@ -74,9 +74,9 @@ void main() async {
   await LocationPreferences.instance.load();
   await OnboardingPreferences.instance.load();
   NotificationPreferences.instance.onReminderTimeChanged =
-      () => NotificationService().refreshAllReminders();
+      () => NotificationService().refresh();
   NotificationPreferences.instance.onEnabledChanged =
-      () => NotificationService().refreshAllReminders();
+      () => NotificationService().refresh();
 
   // Home screen widget disabled for now - see "Later" section of the
   // project roadmap.
@@ -106,7 +106,7 @@ class ThicketApp extends StatelessWidget {
               theme: AppTheme.lightTheme(paletteIndex: backgroundIndex),
               darkTheme: AppTheme.darkTheme(paletteIndex: backgroundIndex),
               themeMode: mode,
-              scrollBehavior: AppScrollBehavior(),
+              scrollBehavior: const AppScrollBehavior(),
               home:
                   OnboardingPreferences.instance.completed.value
                       ? const MainShell()

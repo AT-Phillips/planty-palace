@@ -1,12 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// A single care guide shown in the Guides tab. Each guide renders through
-/// the existing InfoScreen (title + heading/paragraph section pairs), so no
-/// new rendering code is needed.
-///
-/// Content here is deliberately general, widely-accepted houseplant guidance
-/// — kept static and offline so the Guides tab costs nothing to serve. It can
-/// later be swapped for richer, per-species AI-generated guides.
+/// A care guide, listed on Explore and read in the InfoScreen. General,
+/// widely accepted houseplant advice, bundled so it works offline. Pests and
+/// diseases aren't here: they belong to Diagnose (problems_content.dart).
 class Guide {
   final String title;
   final IconData icon;
@@ -162,36 +158,6 @@ const List<Guide> guides = [
         'Slower growth and the odd dropped leaf in winter are normal, not a problem to '
             'fix with extra feeding or water. Keep conditions stable and pick feeding '
             'back up when you see fresh growth return.',
-      ),
-    ],
-  ),
-  Guide(
-    title: 'Pest & disease basics',
-    icon: Icons.pest_control_outlined,
-    summary:
-        'The fundamentals of spotting and treating common houseplant pests.',
-    sections: [
-      (
-        'Inspect regularly',
-        'Catching pests early makes them far easier to beat. Every week or two, check '
-            'the undersides of leaves and the joints where leaves meet stems — the '
-            'places pests hide. Look for tiny webbing, cottony white specks, small '
-            'brown bumps, or clusters of tiny insects.',
-      ),
-      (
-        'Common culprits',
-        'Spider mites: fine webbing and stippled, dusty-looking leaves, thriving in '
-            'dry air. Mealybugs: cottony white blobs in leaf joints. Scale: small, '
-            'immobile brown bumps along stems. Fungus gnats: small flies around '
-            'consistently damp soil.',
-      ),
-      (
-        'Treating an outbreak',
-        'Isolate the affected plant so pests do not spread. Wipe leaves and joints '
-            'with insecticidal soap or diluted neem oil, repeating every few days until '
-            'they are gone. For fungus gnats, let the top of the soil dry out more '
-            'between waterings to break their cycle. Persistence matters more than any '
-            'single treatment.',
       ),
     ],
   ),

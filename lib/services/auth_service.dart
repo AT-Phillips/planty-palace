@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'photo_storage_service.dart';
 import 'plant_repository.dart';
 import 'propagation_repository.dart';
+import 'wishlist_repository.dart';
 
 /// Turns a Firebase Auth failure into something worth showing a person.
 ///
@@ -16,13 +17,11 @@ String authErrorMessage(Object error) {
   final code = error is FirebaseAuthException ? error.code : '';
   return switch (code) {
     'invalid-email' => 'That email address does not look right.',
-    'email-already-in-use' ||
-    'credential-already-in-use' =>
+    'email-already-in-use' || 'credential-already-in-use' =>
       'That email is already linked to another account.',
     'weak-password' => 'Pick a password at least 6 characters long.',
     'wrong-password' ||
-    'invalid-credential' =>
-      'That password is not right. Try again.',
+    'invalid-credential' => 'That email or password is not right. Try again.',
     'user-not-found' => 'No account exists for that email.',
     'user-mismatch' => 'Those credentials belong to a different account.',
     'requires-recent-login' =>
@@ -91,6 +90,9 @@ class AuthService {
     );
   }
 
+  Future<void> sendPasswordReset(String email) =>
+      FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+
   Future<void> signOut() async {
     await FirebaseAuth.instance.signOut();
     await ensureSignedIn();
@@ -123,8 +125,8 @@ class AuthService {
     await user.updatePassword(newPassword);
   }
 
-  /// Permanently deletes the current user's Gardens, plants, propagations,
-  /// care history, photos, and the auth account itself. [currentPassword]
+  /// Permanently deletes the current user's Spaces, plants, cuttings, care
+  /// history, photos, wishlist and the auth account itself. [currentPassword]
   /// is required to reauthenticate email/password accounts (Firebase
   /// rejects deletion on a session that isn't "recently" signed in).
   Future<void> deleteAccount({String? currentPassword}) async {
@@ -148,8 +150,17 @@ class AuthService {
       await propagationRepository.deletePropagation(propagation.id!);
     }
     await plantRepository.deleteAllGardens();
+    await WishlistRepository().deleteAll();
     await PhotoStorageService().deleteProfilePhoto(user.uid);
 
-    await user.delete();
+    try {
+      await user.delete();
+    } on FirebaseAuthException catch (e) {
+      // Firebase won't delete a guest that first signed in a while ago, and a
+      // guest has no password to confirm. Its data is gone, so let go of it.
+      if (!user.isAnonymous || e.code != 'requires-recent-login') rethrow;
+      await FirebaseAuth.instance.signOut();
+    }
+    await ensureSignedIn();
   }
 }

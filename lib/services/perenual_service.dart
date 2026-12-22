@@ -1,34 +1,12 @@
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:flutter/foundation.dart';
 
 import 'species_library.dart';
 
-class PerenualCareInfo {
-  final int? wateringIntervalDays;
-  final String careInstructions;
-
-  // The rest of what Perenual returned for this species, carried through so
-  // AddEditPlantScreen can store it on the Plant itself rather than
-  // discarding it - see PerenualSpeciesDetail for field provenance.
-  final String? description;
-  final String? origin;
-  final String? family;
-  final String? imageUrl;
-  final bool? poisonousToHumans;
-  final bool? poisonousToPets;
-
-  PerenualCareInfo({
-    required this.wateringIntervalDays,
-    required this.careInstructions,
-    this.description,
-    this.origin,
-    this.family,
-    this.imageUrl,
-    this.poisonousToHumans,
-    this.poisonousToPets,
-  });
-}
-
 class PerenualSpeciesSummary {
+  /// For a species known only by name, such as an old wishlist entry.
+  static const unknownId = 0;
+
   final int id;
   final String scientificName;
   final String? commonName;
@@ -51,10 +29,8 @@ class PerenualSpeciesSummary {
   }
 }
 
-/// Fuller species info for the Discover catalog - everything in
-/// [PerenualCareInfo] plus genuinely sourced reference facts. Every extra
-/// field is nullable/omitted if Perenual didn't return it for that species -
-/// never fabricated content presented as fact.
+/// Care advice and reference facts for a species. Every field the source
+/// didn't provide is null - never fabricated content presented as fact.
 class PerenualSpeciesDetail {
   final String scientificName;
   final String? commonName;
@@ -106,43 +82,40 @@ class PerenualService {
   // Resolved lazily rather than at construction so simply creating the
   // service (e.g. when its screen mounts) never touches Firebase before
   // it's initialized.
-  FirebaseFunctions get _functions => FirebaseFunctions.instance;
-
-  /// Purely additive enrichment - any failure or "no match" is treated as
-  /// no data, never an error the user has to deal with.
-  Future<PerenualCareInfo?> lookupCareInfo(String speciesName) async {
-    try {
-      var detail = (await SpeciesLibrary.load()).lookup(speciesName);
-      if (detail == null) {
-        // Straight to Perenual: a loose library match would be the wrong plant.
-        final matches = await _searchPerenual(speciesName);
-        if (matches.isEmpty) return null;
-        detail = await fetchSpeciesDetail(matches.first.id);
-      }
-      if (detail == null) return null;
-      return PerenualCareInfo(
-        wateringIntervalDays: detail.wateringIntervalDays,
-        careInstructions: detail.careInstructions,
-        description: detail.description,
-        origin: detail.origin,
-        family: detail.family,
-        imageUrl: detail.imageUrl,
-        poisonousToHumans: detail.poisonousToHumans,
-        poisonousToPets: detail.poisonousToPets,
+  HttpsCallable _callable(String name) =>
+      FirebaseFunctions.instance.httpsCallable(
+        name,
+        // The default is a minute, which is a long time to look at a spinner.
+        options: HttpsCallableOptions(timeout: const Duration(seconds: 20)),
       );
-    } catch (_) {
-      return null;
+
+  /// Everything known about the plant called [name], or null. Purely additive
+  /// enrichment, so a failure is treated as no data, never an error.
+  Future<PerenualSpeciesDetail?> lookup(String name) async {
+    try {
+      final local = (await SpeciesLibrary.load()).lookup(name);
+      if (local != null) return local;
+      for (final match in await _searchPerenual(name)) {
+        // Only the plant that was asked for. The closest text match to a
+        // made-up name is some other plant, with the wrong care advice.
+        if (_sameSpecies(match, name)) return fetchSpeciesDetail(match.id);
+      }
+    } catch (e) {
+      debugPrint('Species lookup failed: $e');
     }
+    return null;
   }
 
-  /// Returns several candidate species matching [query], for the Discover
-  /// catalog's live search - not just the single best match.
+  static bool _sameSpecies(PerenualSpeciesSummary match, String name) {
+    String two(String s) => s.toLowerCase().split(' ').take(2).join(' ');
+    return two(match.scientificName) == two(name) ||
+        match.commonName?.toLowerCase() == name.toLowerCase();
+  }
+
+  /// Species matching [query], best first.
   ///
-  /// Unlike [lookupCareInfo] (purely additive enrichment, safe to swallow
-  /// failures), this throws on failure instead of silently returning an
-  /// empty list - Discover's search is the primary content of that screen,
-  /// so a real failure needs to be visibly distinguishable from "no species
-  /// actually matched."
+  /// Unlike [lookup] this throws on failure, so a search that couldn't run is
+  /// never shown as "no matches".
   Future<List<PerenualSpeciesSummary>> searchSpecies(String query) async {
     if (query.trim().isEmpty) return [];
 
@@ -152,21 +125,11 @@ class PerenualService {
   }
 
   Future<List<PerenualSpeciesSummary>> _searchPerenual(String query) async {
-    try {
-      final result = await _functions.httpsCallable('searchSpecies').call({
-        'query': query,
-      });
-      final data = result.data as List;
-      return data
-          .map(
-            (entry) => PerenualSpeciesSummary.fromMap(
-              Map<String, dynamic>.from(entry),
-            ),
-          )
-          .toList();
-    } on FirebaseFunctionsException catch (e) {
-      throw Exception(e.message ?? 'Species search failed.');
-    }
+    final result = await _callable('searchSpecies').call({'query': query});
+    return [
+      for (final entry in result.data as List)
+        PerenualSpeciesSummary.fromMap(Map<String, dynamic>.from(entry)),
+    ];
   }
 
   Future<PerenualSpeciesDetail?> fetchSpeciesDetail(int id) async {
@@ -174,9 +137,7 @@ class PerenualService {
       return (await SpeciesLibrary.load()).detail(id);
     }
     try {
-      final result = await _functions.httpsCallable('fetchSpeciesDetail').call({
-        'id': id,
-      });
+      final result = await _callable('fetchSpeciesDetail').call({'id': id});
       return PerenualSpeciesDetail.fromMap(
         Map<String, dynamic>.from(result.data as Map),
       );

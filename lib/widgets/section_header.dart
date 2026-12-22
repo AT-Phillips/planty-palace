@@ -52,7 +52,9 @@ class SectionHeader extends StatelessWidget {
 /// a small uppercase label.
 class SectionAction extends StatelessWidget {
   final String label;
-  final IconData icon;
+
+  /// Null for a plain link.
+  final IconData? icon;
   final VoidCallback onPressed;
 
   const SectionAction({
@@ -73,8 +75,10 @@ class SectionAction extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 15, color: fern),
-            const SizedBox(width: 3),
+            if (icon != null) ...[
+              Icon(icon, size: 15, color: fern),
+              const SizedBox(width: 3),
+            ],
             Text(
               label,
               style: TextStyle(

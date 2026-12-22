@@ -46,13 +46,3 @@ By using Thicket, you agree to the following:
 
 Contact: $supportEmail
 ''';
-
-const String billingTermsText = '''
-Last updated: 2026
-
-Thicket is currently free to use. There is no paid subscription or in-app purchase at this time.
-
-If paid features are introduced in the future, this page will be updated with full billing terms (pricing, renewal, cancellation, and refund policy) before any charges apply, and you will be asked to explicitly agree before being charged.
-
-Contact: $supportEmail
-''';

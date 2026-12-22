@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../styles/app_theme.dart';
-import 'primitives.dart';
 
 /// The app's search input: a soft filled pill with a leading magnifier and a
 /// clear button that appears once there is text.
@@ -90,58 +89,12 @@ class _SearchFieldState extends State<SearchField> {
               behavior: HitTestBehavior.opaque,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Icon(
-                  Icons.cancel_rounded,
-                  size: 17,
-                  color: p.inkFaint,
-                ),
+                child: Icon(Icons.cancel_rounded, size: 17, color: p.inkFaint),
               ),
             )
           else
             const SizedBox(width: 14),
         ],
-      ),
-    );
-  }
-}
-
-/// A filter bar that scrolls horizontally rather than overflowing.
-///
-/// The filter controls previously sat in a fixed `Row` with a `Spacer`. On a
-/// narrow device three pills ("Overdue", a Space picker, a sort picker) are
-/// wider than the screen, which a fixed Row resolves by throwing a layout
-/// overflow. Scrolling absorbs any number of controls at any text size -
-/// including the large accessibility sizes, where even two pills can overrun.
-class FilterBar extends StatelessWidget {
-  final List<Widget> children;
-  final EdgeInsetsGeometry padding;
-
-  const FilterBar({
-    super.key,
-    required this.children,
-    this.padding = const EdgeInsets.fromLTRB(Gap.screen, 0, Gap.screen, 12),
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    // The infinite width is load-bearing. A horizontal SingleChildScrollView
-    // sitting in a Column with the default centre cross-alignment shrinks to
-    // its content and is then centred, so the pills no longer lined up with
-    // the search field above them. Forcing full width makes the scroll view
-    // fill the row and lay its content out from the left edge.
-    return SizedBox(
-      width: double.infinity,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: padding,
-        child: Row(
-          children: [
-            for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) const SizedBox(width: 8),
-              children[i],
-            ],
-          ],
-        ),
       ),
     );
   }

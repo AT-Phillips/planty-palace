@@ -1,20 +1,26 @@
 import 'package:flutter/material.dart';
 
 import '../models/plant.dart';
-import 'fertilizing_status.dart';
-import 'pruning_status.dart';
-import 'repotting_status.dart';
-import 'watering_status.dart';
 
-/// The four care schedules a plant can have. Centralizes the
-/// water/fertilize/repot/prune symmetry that was previously copy-pasted
-/// across the detail screen, care screen, and status utilities - so a widget
-/// can iterate `CareKind.values` and ask each kind for its label, icon,
-/// interval, days-until-due, and status text uniformly.
+/// The four care schedules a plant can have, and everything the app needs to
+/// know about each: wording, icon, and how its dates are worked out.
 enum CareKind { water, feed, repot, prune }
 
+/// Whole days from today to [date], ignoring the time of day. Compared in UTC
+/// so a daylight-saving change can't make a day 23 hours long and vanish.
+int daysFromToday(DateTime date) {
+  final now = DateTime.now();
+  return DateTime.utc(
+    date.year,
+    date.month,
+    date.day,
+  ).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
+}
+
+String pluralDays(int n) => '$n day${n == 1 ? '' : 's'}';
+
 extension CareKindInfo on CareKind {
-  /// Imperative label for the action button / tile ("Water", "Feed", ...).
+  /// "Water", "Feed", ...
   String get label => switch (this) {
     CareKind.water => 'Water',
     CareKind.feed => 'Feed',
@@ -22,10 +28,10 @@ extension CareKindInfo on CareKind {
     CareKind.prune => 'Prune',
   };
 
-  /// Past-tense confirmation ("Watered", "Fertilized", ...).
+  /// "Watered", "Fed", ...
   String get pastTense => switch (this) {
     CareKind.water => 'Watered',
-    CareKind.feed => 'Fertilized',
+    CareKind.feed => 'Fed',
     CareKind.repot => 'Repotted',
     CareKind.prune => 'Pruned',
   };
@@ -37,8 +43,24 @@ extension CareKindInfo on CareKind {
     CareKind.prune => Icons.content_cut,
   };
 
-  /// The care-log `type` string this kind persists as (kept in sync with the
-  /// existing repository/care-history values).
+  /// How to tell whether the plant really needs it, and how to do it.
+  String get howTo => switch (this) {
+    CareKind.water =>
+      'Push a finger an inch into the soil. If it feels dry, water until it '
+          'runs out of the bottom, then empty the saucer. If it is still '
+          'damp, wait.',
+    CareKind.feed =>
+      'Use houseplant fertilizer at the strength on the label, on soil that '
+          'is already damp. Skip feeding in winter, when growth slows.',
+    CareKind.repot =>
+      'Look for roots circling the pot or growing out of the holes. If you '
+          'see them, move up one pot size, 1 to 2 inches wider.',
+    CareKind.prune =>
+      'Snip off dead, yellow or leggy growth just above a leaf joint, with '
+          'clean scissors. Never take more than a third at once.',
+  };
+
+  /// The care-log `type` string this kind is stored as.
   String get logType => switch (this) {
     CareKind.water => 'watering',
     CareKind.feed => 'fertilizing',
@@ -46,9 +68,7 @@ extension CareKindInfo on CareKind {
     CareKind.prune => 'pruning',
   };
 
-  /// The Plant document field holding the last time this kind was performed.
-  /// Lets the repository write any care kind generically instead of needing
-  /// one hand-written method per kind.
+  /// The Plant document field holding when this was last done.
   String get lastPerformedField => switch (this) {
     CareKind.water => 'lastWatered',
     CareKind.feed => 'lastFertilized',
@@ -56,7 +76,11 @@ extension CareKindInfo on CareKind {
     CareKind.prune => 'lastPruned',
   };
 
-  /// The plant's configured interval for this kind, or null if unscheduled.
+  static CareKind fromLogType(String type) => CareKind.values.firstWhere(
+    (k) => k.logType == type,
+    orElse: () => CareKind.water,
+  );
+
   int? intervalDays(Plant plant) => switch (this) {
     CareKind.water => plant.wateringIntervalDays,
     CareKind.feed => plant.fertilizingIntervalDays,
@@ -64,43 +88,79 @@ extension CareKindInfo on CareKind {
     CareKind.prune => plant.pruningIntervalDays,
   };
 
-  /// Days until this kind is next due (negative if overdue), or null if
-  /// unscheduled. Delegates to the existing top-level status utilities.
-  int? dueInDays(Plant plant) => switch (this) {
-    CareKind.water => daysUntilDue(plant),
-    CareKind.feed => daysUntilFertilizeDue(plant),
-    CareKind.repot => daysUntilRepotDue(plant),
-    CareKind.prune => daysUntilPruneDue(plant),
+  String? lastPerformed(Plant plant) => switch (this) {
+    CareKind.water => plant.lastWatered,
+    CareKind.feed => plant.lastFertilized,
+    CareKind.repot => plant.lastRepotted,
+    CareKind.prune => plant.lastPruned,
   };
 
-  bool overdue(Plant plant) => switch (this) {
-    CareKind.water => isOverdue(plant),
-    CareKind.feed => isFertilizingOverdue(plant),
-    CareKind.repot => isRepottingOverdue(plant),
-    CareKind.prune => isPruningOverdue(plant),
-  };
-
-  /// Full human-readable status ("Water in 3 days", "Overdue by 2 days", ...).
-  String statusText(Plant plant) => switch (this) {
-    CareKind.water => wateringStatusText(plant),
-    CareKind.feed => fertilizingStatusText(plant),
-    CareKind.repot => repottingStatusText(plant),
-    CareKind.prune => pruningStatusText(plant),
-  };
-
-  /// Whether this plant has this kind scheduled at all.
   bool isScheduled(Plant plant) => intervalDays(plant) != null;
 
-  /// Returns [plant] with this kind's "last performed" stamp set to [at] -
-  /// the local mirror of what [PlantRepository.markCare] writes, so a screen
-  /// can update its own state optimistically without refetching.
+  /// The day this is next due, or null if it isn't scheduled. A schedule with
+  /// no recorded "last done" is due today, so it gets looked at.
+  DateTime? dueDate(Plant plant) {
+    final interval = intervalDays(plant);
+    if (interval == null) return null;
+
+    final last = DateTime.tryParse(lastPerformed(plant) ?? '')?.toLocal();
+    final now = DateTime.now();
+    var due =
+        last == null
+            ? DateTime(now.year, now.month, now.day)
+            : DateTime(last.year, last.month, last.day + interval);
+
+    final snoozed = DateTime.tryParse(plant.snoozes[name] ?? '');
+    if (snoozed != null && snoozed.isAfter(due)) due = snoozed;
+    return due;
+  }
+
+  /// Days until due: negative when overdue, null when unscheduled.
+  int? dueInDays(Plant plant) {
+    final due = dueDate(plant);
+    return due == null ? null : daysFromToday(due);
+  }
+
+  /// "Today", "In 3 days", "2 days overdue".
+  String dueText(Plant plant) {
+    final days = dueInDays(plant);
+    if (days == null) return 'Not scheduled';
+    if (days < 0) return '${pluralDays(-days)} overdue';
+    if (days == 0) return 'Today';
+    if (days == 1) return 'Tomorrow';
+    return 'In $days days';
+  }
+
+  /// "Last 5 days ago", or null if never recorded.
+  String? lastText(Plant plant) {
+    final last = DateTime.tryParse(lastPerformed(plant) ?? '')?.toLocal();
+    if (last == null) return null;
+    final ago = -daysFromToday(last);
+    if (ago <= 0) return '$pastTense today';
+    if (ago == 1) return '$pastTense yesterday';
+    return '$pastTense $ago days ago';
+  }
+
+  /// [plant] with this care recorded as done at [at], which also ends any
+  /// snooze. The local mirror of what the repository writes.
   Plant withPerformed(Plant plant, DateTime at) {
     final stamp = at.toIso8601String();
+    final p = plant.copyWith(snoozes: {...plant.snoozes}..remove(name));
     return switch (this) {
-      CareKind.water => plant.copyWith(lastWatered: stamp),
-      CareKind.feed => plant.copyWith(lastFertilized: stamp),
-      CareKind.repot => plant.copyWith(lastRepotted: stamp),
-      CareKind.prune => plant.copyWith(lastPruned: stamp),
+      CareKind.water => p.copyWith(lastWatered: stamp),
+      CareKind.feed => p.copyWith(lastFertilized: stamp),
+      CareKind.repot => p.copyWith(lastRepotted: stamp),
+      CareKind.prune => p.copyWith(lastPruned: stamp),
     };
   }
+}
+
+/// "Every 7 days", "Every 3 months", "Yearly".
+String intervalLabel(int? days) {
+  if (days == null) return 'Off';
+  if (days == 1) return 'Every day';
+  if (days == 365) return 'Yearly';
+  if (days == 730) return 'Every 2 years';
+  if (days >= 60 && days % 30 == 0) return 'Every ${days ~/ 30} months';
+  return 'Every $days days';
 }

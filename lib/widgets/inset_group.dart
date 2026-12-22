@@ -24,7 +24,7 @@ class InsetGroup extends StatelessWidget {
     this.header,
     required this.children,
     this.dividerIndent = 16,
-    this.margin = const EdgeInsets.fromLTRB(16, 0, 16, 18),
+    this.margin = const EdgeInsets.fromLTRB(Gap.screen, 0, Gap.screen, 18),
   });
 
   @override
@@ -134,10 +134,7 @@ class InsetRow extends StatelessWidget {
           if (trailing != null)
             trailing!
           else if (value != null)
-            Text(
-              value!,
-              style: TextStyle(fontSize: 14, color: p.inkFaint),
-            ),
+            Text(value!, style: TextStyle(fontSize: 14, color: p.inkFaint)),
           if (chevron) ...[
             const SizedBox(width: 4),
             Icon(Icons.chevron_right_rounded, size: 20, color: p.inkFaint),

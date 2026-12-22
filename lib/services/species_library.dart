@@ -58,6 +58,27 @@ class SpeciesLibrary {
     return [for (final r in ranked) r.$3.summary];
   }
 
+  /// Every species in a [group] ("fern"; null for all of them) that meets
+  /// each requirement asked for, in alphabetical order.
+  List<PerenualSpeciesSummary> browse({
+    String? group,
+    bool petSafe = false,
+    bool easy = false,
+    bool lowLight = false,
+  }) {
+    return [
+      for (final e in _entries)
+        if ((group == null || e.inGroup(group)) &&
+            (!petSafe || e.petSafe) &&
+            (!easy || e.easy) &&
+            (!lowLight || e.lowLight))
+          e.summary,
+    ]..sort((a, b) => a.commonName!.compareTo(b.commonName!));
+  }
+
+  /// The exact species called [name], as a list entry.
+  PerenualSpeciesSummary? find(String name) => _find(name)?.summary;
+
   PerenualSpeciesDetail? detail(int id) {
     for (final e in _entries) {
       if (e.id == id) return e.detail;
@@ -68,7 +89,9 @@ class SpeciesLibrary {
   /// The species called exactly [name]. A cultivar ("Monstera deliciosa
   /// 'Thai Constellation'") resolves to its species, but a near miss returns
   /// null rather than another plant's care advice.
-  PerenualSpeciesDetail? lookup(String name) {
+  PerenualSpeciesDetail? lookup(String name) => _find(name)?.detail;
+
+  _Entry? _find(String name) {
     final full = _normalize(name);
     if (full.isEmpty) return null;
     final base = _normalize(
@@ -77,15 +100,15 @@ class SpeciesLibrary {
 
     // Current names win over synonyms, which can overlap between species.
     for (final e in _entries) {
-      if (e.name == full || e.name == base) return e.detail;
+      if (e.name == full || e.name == base) return e;
     }
     for (final e in _entries) {
       if (e.synonyms.contains(full) || e.synonyms.contains(base)) {
-        return e.detail;
+        return e;
       }
     }
     for (final e in _entries) {
-      if (e.common.contains(full)) return e.detail;
+      if (e.common.contains(full)) return e;
     }
     return null;
   }
@@ -126,6 +149,11 @@ class _Entry {
     for (final s in synonyms) ...s.split(' '),
     for (final t in _data['tags'] as List) ..._normalize(t).split(' '),
   ];
+
+  bool inGroup(String group) => (_data['tags'] as List).contains(group);
+  bool get petSafe => _data['toxicToPets'] == false;
+  bool get easy => _data['care'] == 'E';
+  bool get lowLight => _data['light'] == 'L';
 
   int get id => _data['id'] as int;
   String get _scientificName => _data['name'] as String;

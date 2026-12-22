@@ -20,25 +20,25 @@ class _OnboardingPage {
 
 const _pages = [
   _OnboardingPage(
-    icon: Icons.camera_alt_outlined,
-    title: 'Identify any plant',
+    icon: Icons.local_florist_outlined,
+    title: 'Add the plants you have',
     message:
-        "Snap a photo and we'll help identify your plant's species, "
-        'plus give you real care info.',
+        "Search by name, or take a photo if you're not sure what it is. "
+        'Thicket fills in how to look after it.',
   ),
   _OnboardingPage(
     icon: Icons.water_drop_outlined,
-    title: 'Never forget to water or fertilize',
+    title: 'See what needs doing today',
     message:
-        'Track watering and fertilizing schedules for every plant, '
-        "with reminders right when they're due.",
+        'One list of what to water and feed, and one reminder on the days '
+        "there's something to do.",
   ),
   _OnboardingPage(
-    icon: Icons.eco_outlined,
-    title: 'Discover, propagate, and grow your collection',
+    icon: Icons.healing_outlined,
+    title: 'Help when something looks wrong',
     message:
-        'Browse thousands of species, track cuttings and divisions, '
-        'and watch your plants thrive with local weather insights.',
+        "Yellow leaves, brown tips, tiny flies: look up what you see and "
+        'what to do about it.',
   ),
 ];
 

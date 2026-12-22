@@ -16,6 +16,10 @@ class Plant {
   final String? lastPruned;
   final int? pruningIntervalDays;
 
+  /// Tasks put off by hand, as care kind name -> the date they come back.
+  /// Cleared when the task is done.
+  final Map<String, String> snoozes;
+
   // Reference facts about the species, sourced from Perenual at add-time
   // (see PerenualSpeciesDetail) and stored on the plant itself so they don't
   // need a repeat API call and survive even if that species later becomes
@@ -45,6 +49,7 @@ class Plant {
     this.repottingIntervalDays,
     this.lastPruned,
     this.pruningIntervalDays,
+    this.snoozes = const {},
     this.speciesDescription,
     this.speciesOrigin,
     this.speciesFamily,
@@ -70,6 +75,7 @@ class Plant {
       'repottingIntervalDays': repottingIntervalDays,
       'lastPruned': lastPruned,
       'pruningIntervalDays': pruningIntervalDays,
+      'snoozes': snoozes,
       'speciesDescription': speciesDescription,
       'speciesOrigin': speciesOrigin,
       'speciesFamily': speciesFamily,
@@ -100,6 +106,7 @@ class Plant {
       repottingIntervalDays: map['repottingIntervalDays'],
       lastPruned: map['lastPruned'],
       pruningIntervalDays: map['pruningIntervalDays'],
+      snoozes: Map<String, String>.from(map['snoozes'] as Map? ?? const {}),
       speciesDescription: map['speciesDescription'],
       speciesOrigin: map['speciesOrigin'],
       speciesFamily: map['speciesFamily'],
@@ -126,6 +133,7 @@ class Plant {
     int? repottingIntervalDays,
     String? lastPruned,
     int? pruningIntervalDays,
+    Map<String, String>? snoozes,
     String? speciesDescription,
     String? speciesOrigin,
     String? speciesFamily,
@@ -152,6 +160,7 @@ class Plant {
           repottingIntervalDays ?? this.repottingIntervalDays,
       lastPruned: lastPruned ?? this.lastPruned,
       pruningIntervalDays: pruningIntervalDays ?? this.pruningIntervalDays,
+      snoozes: snoozes ?? this.snoozes,
       speciesDescription: speciesDescription ?? this.speciesDescription,
       speciesOrigin: speciesOrigin ?? this.speciesOrigin,
       speciesFamily: speciesFamily ?? this.speciesFamily,

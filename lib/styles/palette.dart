@@ -133,37 +133,17 @@ class Palette extends ThemeExtension<Palette> {
   static const _amberSoftDark = Color(0xFF2C2414);
 
   static const List<BoxShadow> _shadowLoLight = [
-    BoxShadow(
-      color: Color(0x0F14201A),
-      blurRadius: 2,
-      offset: Offset(0, 1),
-    ),
-    BoxShadow(
-      color: Color(0x0D14201A),
-      blurRadius: 8,
-      offset: Offset(0, 2),
-    ),
+    BoxShadow(color: Color(0x0F14201A), blurRadius: 2, offset: Offset(0, 1)),
+    BoxShadow(color: Color(0x0D14201A), blurRadius: 8, offset: Offset(0, 2)),
   ];
   static const List<BoxShadow> _shadowHiLight = [
-    BoxShadow(
-      color: Color(0x2414201A),
-      blurRadius: 30,
-      offset: Offset(0, 8),
-    ),
+    BoxShadow(color: Color(0x2414201A), blurRadius: 30, offset: Offset(0, 8)),
   ];
   static const List<BoxShadow> _shadowLoDark = [
-    BoxShadow(
-      color: Color(0x66000000),
-      blurRadius: 2,
-      offset: Offset(0, 1),
-    ),
+    BoxShadow(color: Color(0x66000000), blurRadius: 2, offset: Offset(0, 1)),
   ];
   static const List<BoxShadow> _shadowHiDark = [
-    BoxShadow(
-      color: Color(0x8C000000),
-      blurRadius: 34,
-      offset: Offset(0, 10),
-    ),
+    BoxShadow(color: Color(0x8C000000), blurRadius: 34, offset: Offset(0, 10)),
   ];
 
   /// Builds a variant from just its ground/card/ink family, holding every
@@ -193,8 +173,7 @@ class Palette extends ThemeExtension<Palette> {
       inkSoft: inkSoft,
       inkFaint: inkFaint,
       line: line,
-      hairline:
-          isDark ? const Color(0x12FFFFFF) : const Color(0x1414201A),
+      hairline: isDark ? const Color(0x12FFFFFF) : const Color(0x1414201A),
       sage: isDark ? _sageDark : _sageLight,
       fern: isDark ? _fernDark : _fernLight,
       fernSoft: isDark ? _fernSoftDark : _fernSoftLight,

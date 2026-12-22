@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../models/propagation.dart';
 import '../services/photo_storage_service.dart';
+import 'plant_thumbnail.dart';
 
 /// Shows a propagation's photo - mirrors [PlantThumbnail]'s resolution logic
 /// exactly (local-first, download-fallback via PhotoStorageService).
@@ -30,6 +31,16 @@ class _PropagationThumbnailState extends State<PropagationThumbnail> {
   void initState() {
     super.initState();
     _resolvedFile = _resolve();
+  }
+
+  @override
+  void didUpdateWidget(PropagationThumbnail old) {
+    super.didUpdateWidget(old);
+    if (old.propagation.id != widget.propagation.id ||
+        old.propagation.imagePath != widget.propagation.imagePath ||
+        old.propagation.photoUrl != widget.propagation.photoUrl) {
+      _resolvedFile = _resolve();
+    }
   }
 
   Future<File?> _resolve() async {
@@ -61,31 +72,25 @@ class _PropagationThumbnailState extends State<PropagationThumbnail> {
         child: FutureBuilder<File?>(
           future: _resolvedFile,
           builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const Center(
-                child: SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator.adaptive(strokeWidth: 2),
-                ),
-              );
-            }
+            final placeholder = BotanicalPlaceholder(
+              seed: widget.propagation.name.hashCode,
+            );
             final file = snapshot.data;
-            if (file == null) {
-              return const Icon(Icons.eco_outlined);
-            }
+            if (file == null) return placeholder;
             return Image.file(
               file,
               fit: BoxFit.cover,
               // Decode at display size, not full camera resolution - see the
               // same treatment in PlantThumbnail.
               cacheWidth:
-                  (widget.size * MediaQuery.devicePixelRatioOf(context))
-                      .round()
-                      .clamp(64, 2048),
+                  widget.size.isFinite
+                      ? (widget.size * MediaQuery.devicePixelRatioOf(context))
+                          .round()
+                          .clamp(64, 2048)
+                      : 1080,
               filterQuality: FilterQuality.low,
               gaplessPlayback: true,
-              errorBuilder: (_, __, ___) => const Icon(Icons.broken_image),
+              errorBuilder: (_, __, ___) => placeholder,
             );
           },
         ),

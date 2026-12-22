@@ -26,7 +26,7 @@ void main() {
     expect(top('japanese map'), 'Acer palmatum');
   });
 
-  test('every Find category chip has results', () {
+  test('common kinds of plant can be searched for', () {
     for (final c in ['Succulent', 'Fern', 'Cactus', 'Orchid', 'Palm', 'Ivy']) {
       expect(library.search(c).length, greaterThan(5), reason: c);
     }
@@ -67,7 +67,26 @@ void main() {
     final detail = await service.fetchSpeciesDetail(results.first.id);
     expect(detail?.scientificName, 'Ficus lyrata');
     expect(detail?.family, 'Moraceae');
-    final care = await service.lookupCareInfo('Dracaena trifasciata');
+    final care = await service.lookup('Dracaena trifasciata');
     expect(care?.wateringIntervalDays, 16);
+  });
+
+  test('every list on Explore has plants in it, and only the right ones', () {
+    expect(library.browse().length, greaterThan(400));
+    for (final list in [
+      library.browse(petSafe: true),
+      library.browse(easy: true),
+      library.browse(lowLight: true),
+    ]) {
+      expect(list.length, greaterThan(10));
+      expect(list.length, lessThan(library.browse().length));
+    }
+    for (final plant in library.browse(petSafe: true)) {
+      expect(
+        library.lookup(plant.scientificName)?.poisonousToPets,
+        isFalse,
+        reason: plant.scientificName,
+      );
+    }
   });
 }

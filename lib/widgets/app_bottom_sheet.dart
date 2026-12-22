@@ -15,6 +15,9 @@ Future<T?> showAppSheet<T>(
   final scheme = Theme.of(context).colorScheme;
   return showModalBottomSheet<T>(
     context: context,
+    // Above the tab bar, not squeezed in over one tab's page.
+    useRootNavigator: true,
+    useSafeArea: true,
     isScrollControlled: isScrollControlled,
     showDragHandle: true,
     backgroundColor: scheme.surface,
@@ -90,43 +93,51 @@ Future<T?> showAppActionSheet<T>(
                   ],
                 ),
               ),
-            for (final action in actions)
-              InkWell(
-                onTap: () {
-                  Haptics.selection();
-                  Navigator.of(context).pop(action.value);
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 15,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        action.icon,
-                        size: 22,
-                        color:
-                            action.destructive
-                                ? scheme.error
-                                : scheme.onSurface,
-                      ),
-                      const SizedBox(width: 16),
-                      Text(
-                        action.label,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                          color:
-                              action.destructive
-                                  ? scheme.error
-                                  : scheme.onSurface,
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: EdgeInsets.zero,
+                children: [
+                  for (final action in actions)
+                    InkWell(
+                      onTap: () {
+                        Haptics.selection();
+                        Navigator.of(context).pop(action.value);
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 15,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              action.icon,
+                              size: 22,
+                              color:
+                                  action.destructive
+                                      ? scheme.error
+                                      : scheme.onSurface,
+                            ),
+                            const SizedBox(width: 16),
+                            Text(
+                              action.label,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                                color:
+                                    action.destructive
+                                        ? scheme.error
+                                        : scheme.onSurface,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
+                    ),
+                ],
               ),
+            ),
             const SizedBox(height: 8),
           ],
         ),

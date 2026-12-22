@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import '../services/geocoding_service.dart';
 import '../services/location_preferences.dart';
 import '../services/unit_preferences.dart';
-import '../services/weather_preferences.dart';
 import '../services/weather_service.dart';
 import '../styles/app_theme.dart';
+import 'app_bottom_sheet.dart';
 import 'inset_group.dart';
 import 'primitives.dart';
 
@@ -36,20 +36,13 @@ IconData weatherIconData(String owmIconCode) {
   }
 }
 
-/// Pops up local weather as a bottom sheet - the single surface for every
-/// weather-related control (current conditions, units, location, and the
-/// show/hide toggle), instead of navigating to separate screens.
+/// Local weather in a bottom sheet: current conditions, location and units.
 Future<void> showWeatherDetailSheet(
   BuildContext context, {
   WeatherInfo? weather,
 }) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
+  return showAppSheet<void>(
+    context,
     builder: (context) => _WeatherDetailSheet(weather: weather),
   );
 }
@@ -125,7 +118,7 @@ class _WeatherDetailSheetState extends State<_WeatherDetailSheet> {
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 8, 16),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -316,22 +309,9 @@ class _WeatherDetailSheetState extends State<_WeatherDetailSheet> {
                         title: 'Unit system',
                         value: useMetric ? 'Metric' : 'Imperial',
                         onTap:
-                            () => UnitPreferences.instance
-                                .setUseMetric(!useMetric),
-                      );
-                    },
-                  ),
-                  ValueListenableBuilder<bool>(
-                    valueListenable: WeatherPreferences.instance.enabled,
-                    builder: (context, enabled, _) {
-                      return InsetSwitchRow(
-                        icon: Icons.wb_sunny_outlined,
-                        title: 'Show local weather',
-                        subtitle: 'A chip at the top of every main screen',
-                        value: enabled,
-                        onChanged:
-                            (value) =>
-                                WeatherPreferences.instance.setEnabled(value),
+                            () => UnitPreferences.instance.setUseMetric(
+                              !useMetric,
+                            ),
                       );
                     },
                   ),

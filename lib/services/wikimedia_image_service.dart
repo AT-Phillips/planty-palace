@@ -18,9 +18,20 @@ class WikimediaImage {
 class WikimediaImageService {
   static const _baseUrl = 'https://commons.wikimedia.org/w/api.php';
 
+  /// Pictures already looked up since launch, so scrolling back up a list
+  /// doesn't fetch them again. Misses aren't kept: one may be a lost signal.
+  static final Map<String, WikimediaImage> _found = {};
+
   Future<WikimediaImage?> fetchImage(String query) async {
     if (query.trim().isEmpty) return null;
+    final known = _found[query];
+    if (known != null) return known;
+    final image = await _fetch(query);
+    if (image != null) _found[query] = image;
+    return image;
+  }
 
+  Future<WikimediaImage?> _fetch(String query) async {
     final result = await _searchOnce(query);
     if (result != null) return result;
 

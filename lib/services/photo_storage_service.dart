@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../utils/stable_id.dart';
 import 'auth_service.dart';
 
 /// Handles syncing plant photos to/from Firebase Storage, so a plant's
@@ -85,7 +86,11 @@ class PhotoStorageService {
       await cacheDir.create(recursive: true);
     }
 
-    final localFile = File(p.join(cacheDir.path, '$plantId.jpg'));
+    // Named after the photo as well as the plant, so choosing a new cover
+    // doesn't keep showing the old one.
+    final localFile = File(
+      p.join(cacheDir.path, '${plantId}_${stableNotificationId(photoUrl)}.jpg'),
+    );
     if (await localFile.exists()) {
       return localFile;
     }

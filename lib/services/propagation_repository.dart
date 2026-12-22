@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -39,8 +40,14 @@ class PropagationRepository {
   CollectionReference<Map<String, dynamic>> _photos(String propagationId) =>
       _propagations.doc(propagationId).collection('photos');
 
+  /// See PlantRepository: offline writes are kept and sent later, and their
+  /// futures don't complete until then.
+  static Future<void> _settled(Future<void> write) =>
+      write.timeout(const Duration(seconds: 4), onTimeout: () {});
+
   Future<String> insertPropagation(Propagation propagation) async {
-    final doc = await _propagations.add(propagation.toMap());
+    final doc = _propagations.doc();
+    await _settled(doc.set(propagation.toMap()));
     return doc.id;
   }
 
@@ -52,18 +59,21 @@ class PropagationRepository {
         .toList();
   }
 
-  Future<int> getPropagationCount() async {
-    final aggregate = await _propagations.count().get();
-    return aggregate.count ?? 0;
-  }
-
   Future<void> updatePropagation(Propagation propagation) async {
-    await _propagations.doc(propagation.id).update(propagation.toMap());
+    await _settled(
+      _propagations.doc(propagation.id).update(propagation.toMap()),
+    );
   }
 
   Future<void> deletePropagation(String id) async {
-    await _propagations.doc(id).delete();
-    await PhotoStorageService().deleteAllPhotosForPlant(id);
+    final photos = await _photos(id).get();
+    final batch = FirebaseFirestore.instance.batch();
+    for (final photo in photos.docs) {
+      batch.delete(photo.reference);
+    }
+    batch.delete(_propagations.doc(id));
+    await _settled(batch.commit());
+    unawaited(PhotoStorageService().deleteAllPhotosForPlant(id));
   }
 
   Future<void> markPromoted(

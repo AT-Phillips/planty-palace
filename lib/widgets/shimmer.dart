@@ -32,10 +32,7 @@ class _ShimmerLoadingState extends State<ShimmerLoading>
   Widget build(BuildContext context) {
     final p = context.palette;
     final base = p.ground2;
-    final highlight = Color.alphaBlend(
-      p.ink.withValues(alpha: 0.06),
-      base,
-    );
+    final highlight = Color.alphaBlend(p.ink.withValues(alpha: 0.06), base);
 
     return AnimatedBuilder(
       animation: _controller,
@@ -147,7 +144,7 @@ class SearchSkeletonList extends StatelessWidget {
   }
 }
 
-/// Skeleton for the photo grid on My Plants: square photo blocks with two
+/// Skeleton for the plant grid: square photo blocks with two
 /// caption lines, matching the real tile's proportions so the layout does not
 /// shift when content arrives.
 class PlantGridSkeleton extends StatelessWidget {
@@ -193,7 +190,7 @@ class PlantGridSkeleton extends StatelessWidget {
   }
 }
 
-/// Skeleton for the Care list: a ring-sized circle, two text lines, and the
+/// Skeleton for a list of tasks: a ring-sized circle, two text lines, and the
 /// trailing action disc.
 class CareListSkeleton extends StatelessWidget {
   final int rows;
@@ -240,31 +237,6 @@ class CareListSkeleton extends StatelessWidget {
                 ],
               ),
             ),
-      ),
-    );
-  }
-}
-
-/// Skeleton for the Spaces hub: the tall hero banner followed by collapsed
-/// section cards.
-class SpacesSkeleton extends StatelessWidget {
-  const SpacesSkeleton({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return ShimmerLoading(
-      child: ListView(
-        physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(Gap.screen, 8, Gap.screen, 16),
-        children: const [
-          SkeletonBox(height: 148, borderRadius: AppRadius.xlAll),
-          SizedBox(height: 22),
-          SkeletonBox(height: 74, borderRadius: AppRadius.lgAll),
-          SizedBox(height: 12),
-          SkeletonBox(height: 74, borderRadius: AppRadius.lgAll),
-          SizedBox(height: 12),
-          SkeletonBox(height: 74, borderRadius: AppRadius.lgAll),
-        ],
       ),
     );
   }

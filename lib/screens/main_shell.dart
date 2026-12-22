@@ -1,75 +1,173 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-import '../services/plant_repository.dart';
-import '../widgets/main_bottom_nav_bar.dart';
-import 'add_edit_plant_screen.dart';
-import 'care_screen.dart';
-import 'discover_screen.dart';
-import 'guides_screen.dart';
-import 'spaces_screen.dart';
+import '../models/plant.dart';
+import '../services/perenual_service.dart';
+import '../services/plant_store.dart';
 import '../utils/app_page_route.dart';
+import '../widgets/app_dialogs.dart';
+import '../widgets/main_bottom_nav_bar.dart';
+import 'add_plant_screen.dart';
+import 'diagnose_screen.dart';
+import 'explore_screen.dart';
+import 'plant_detail_screen.dart';
+import 'plant_form_screen.dart';
+import 'plants_screen.dart';
+import 'today_screen.dart';
 
-/// Hosts the app's 4 persistent tabs (Spaces, Care, Find, Guides) plus the
-/// central camera quick-action. Account isn't a tab - it's reached via the
-/// profile avatar in the top-right of each screen (see AccountButton). Uses
-/// an IndexedStack so each tab's state (scroll position, the persistent
-/// weather card, in-flight loads) is preserved across switches instead of
-/// flashing. A plant added via the global camera button is reflected by
-/// explicitly refreshing the Spaces and Care tabs afterward (Guides is
-/// static reference content, so it needs no refresh).
+/// The app's frame: four tabs, each with one job, and one Add button.
+///
+///   Today     what needs doing, and nothing else
+///   Plants    what you own: plants, Spaces, cuttings
+///   Diagnose  something looks wrong
+///   Explore   plants you don't own yet, and care guides
+///
+/// Each tab keeps its own stack of pages, so the bar stays put while you go
+/// deeper and a tab is where you left it when you come back. Tapping the
+/// current tab returns to its first page.
+///
+/// A page belongs to one tab. When another tab leads to it (a task on Today to
+/// its plant), [openPlant] switches tabs rather than opening a second copy.
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
+  /// The shell around [context], or null in a test of a single screen.
+  static MainShellState? of(BuildContext context) =>
+      context.findAncestorStateOfType<MainShellState>();
+
   @override
-  State<MainShell> createState() => _MainShellState();
+  State<MainShell> createState() => MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
-  int _selectedIndex = 0;
+class MainShellState extends State<MainShell> with WidgetsBindingObserver {
+  static const _today = 0;
+  static const _plants = 1;
 
-  final _spacesKey = GlobalKey<SpacesScreenState>();
-  final _careKey = GlobalKey<CareScreenState>();
+  int _index = _today;
+  final _navigators = List.generate(4, (_) => GlobalKey<NavigatorState>());
 
-  late final List<Widget> _tabs = [
-    SpacesScreen(
-      key: _spacesKey,
-      onGoToCare: () => setState(() => _selectedIndex = 1),
-    ),
-    CareScreen(key: _careKey),
-    const DiscoverScreen(),
-    const GuidesScreen(),
-  ];
+  PlantStore get _store => PlantStore.instance;
 
-  Future<void> _openCamera() async {
-    final defaultSpaceId = await PlantRepository().getOrCreateDefaultGardenId();
-    if (!mounted) return;
-    await Navigator.push(
-      context,
-      appRoute(AddEditPlantScreen(gardenId: defaultSpaceId)),
-    );
-    _spacesKey.currentState?.refresh();
-    _careKey.currentState?.refresh();
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _store.onError = _showError;
+    _store.load();
   }
 
-  void _onTabTap(int index) {
-    setState(() => _selectedIndex = index);
-    // Spaces can go stale from actions taken on other tabs that don't know
-    // to call back into it directly (e.g. saving a species to the wishlist
-    // from Discover) - IndexedStack keeps it mounted rather than rebuilding
-    // it, so nothing else would trigger a reload. Refreshing on every switch
-    // to this tab is simpler and more robust than instrumenting every call
-    // site that might affect it.
-    if (index == 0) _spacesKey.currentState?.refresh();
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    // A restart builds the new shell before this one goes away.
+    if (_store.onError == _showError) _store.onError = null;
+    super.dispose();
+  }
+
+  void _showError(String message) {
+    if (mounted) showAppSnack(context, message, error: true);
+  }
+
+  /// Starts over from Today with nothing remembered, after signing in to or
+  /// out of an account.
+  void restart() {
+    _store.reset();
+    Navigator.of(
+      context,
+    ).pushAndRemoveUntil(appRoute<void>(const MainShell()), (_) => false);
+  }
+
+  /// Coming back to the app may mean a new day, or changes made on another
+  /// phone.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _store.load();
+  }
+
+  void _select(int index) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (index == _index) {
+      _navigators[index].currentState?.popUntil((r) => r.isFirst);
+    } else {
+      setState(() => _index = index);
+    }
+  }
+
+  /// Shows a plant's page, on the Plants tab.
+  void openPlant(String plantId) {
+    final navigator = _navigators[_plants].currentState;
+    navigator?.popUntil((r) => r.isFirst);
+    navigator?.push(appRoute(PlantDetailScreen(plantId: plantId)));
+    setState(() => _index = _plants);
+  }
+
+  /// Adds a plant, over the whole app, then shows it. Starts by asking what it
+  /// is, unless [species] already says.
+  Future<void> addPlant({
+    PerenualSpeciesSummary? species,
+    String? spaceId,
+  }) async {
+    final saved = await Navigator.of(context).push<Plant>(
+      appRoute(
+        species == null
+            ? AddPlantScreen(spaceId: spaceId)
+            : PlantFormScreen(
+              species: species.scientificName,
+              commonName: species.commonName,
+              spaceId: spaceId,
+            ),
+      ),
+    );
+    if (saved != null && mounted) openPlant(saved.id!);
+  }
+
+  /// Android's back button: up a page, then to Today, then out.
+  Future<void> _back() async {
+    final navigator = _navigators[_index].currentState;
+    if (navigator != null && navigator.canPop()) {
+      navigator.pop();
+    } else if (_index != _today) {
+      setState(() => _index = _today);
+    } else {
+      await SystemNavigator.pop();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(index: _selectedIndex, children: _tabs),
-      bottomNavigationBar: MainBottomNavBar(
-        selectedIndex: _selectedIndex,
-        onTap: _onTabTap,
-        onCameraTap: _openCamera,
+    const pages = [
+      TodayScreen(),
+      PlantsScreen(),
+      DiagnoseScreen(),
+      ExploreScreen(),
+    ];
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: Scaffold(
+        body: IndexedStack(
+          index: _index,
+          children: [
+            for (var i = 0; i < pages.length; i++)
+              Navigator(
+                key: _navigators[i],
+                onGenerateRoute: (_) => appRoute(pages[i]),
+              ),
+          ],
+        ),
+        bottomNavigationBar: ListenableBuilder(
+          listenable: _store,
+          builder:
+              (context, _) => MainBottomNavBar(
+                selectedIndex: _index,
+                dueCount: _store.tasks.where((t) => t.isDue).length,
+                onTap: _select,
+                onAdd: addPlant,
+              ),
+        ),
       ),
     );
   }

@@ -3,13 +3,13 @@ import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../styles/app_theme.dart';
 import '../utils/app_page_route.dart';
-import '../widgets/frosted_app_bar.dart';
+import '../widgets/top_bar.dart';
 import '../widgets/primitives.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/settings_sections.dart';
 import 'edit_profile_screen.dart';
 
-/// The account hub: who you are signed in as, then every app setting.
+/// Who you are signed in as, then every app setting.
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
 
@@ -78,11 +78,7 @@ class _AccountScreenState extends State<AccountScreen> {
                     ],
                   ),
                 ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  size: 20,
-                  color: p.inkFaint,
-                ),
+                Icon(Icons.chevron_right_rounded, size: 20, color: p.inkFaint),
               ],
             ),
             if (isAnonymous) ...[
@@ -96,11 +92,7 @@ class _AccountScreenState extends State<AccountScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      Icons.shield_outlined,
-                      size: 17,
-                      color: p.coral,
-                    ),
+                    Icon(Icons.shield_outlined, size: 17, color: p.coral),
                     const SizedBox(width: 9),
                     Expanded(
                       child: Text(
@@ -128,7 +120,7 @@ class _AccountScreenState extends State<AccountScreen> {
     final p = context.palette;
 
     return Scaffold(
-      appBar: const FrostedAppBar(title: 'Account'),
+      appBar: const TopBar(title: 'Settings'),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 28),
         children: [

@@ -1,16 +1,17 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../services/auth_service.dart';
 import '../services/photo_storage_service.dart';
+import '../services/plant_store.dart';
 import '../styles/app_theme.dart';
 import '../widgets/app_dialogs.dart';
-import '../widgets/frosted_app_bar.dart';
+import '../widgets/top_bar.dart';
 import '../widgets/inset_group.dart';
+import '../widgets/photo_picker.dart';
 import '../widgets/primitives.dart';
 import '../widgets/profile_avatar.dart';
+import 'main_shell.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -26,6 +27,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   bool _isUploadingPhoto = false;
   bool _isSubmitting = false;
   String? _error;
+
+  /// Whether the guest form signs in to an existing account rather than
+  /// making one.
+  bool _signingIn = false;
 
   @override
   void initState() {
@@ -58,15 +63,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> _pickPhoto(ImageSource source) async {
-    final picked = await ImagePicker().pickImage(source: source);
-    if (picked == null) return;
+    final picked = await pickPhoto(context, source);
+    if (picked == null || !mounted) return;
 
     setState(() => _isUploadingPhoto = true);
     try {
       final uid = AuthService.instance.currentUser!.uid;
       final photoUrl = await PhotoStorageService().uploadProfilePhoto(
         uid,
-        File(picked.path),
+        picked,
       );
       await AuthService.instance.updateProfile(photoUrl: photoUrl);
       if (!mounted) return;
@@ -92,10 +97,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     setState(() {});
   }
 
-  void _showComingSoon(String provider) {
-    showAppSnack(context, 'Sign in with $provider is coming soon.');
-  }
-
   // --- Account --------------------------------------------------------------
 
   /// Validates locally before spending a network round trip, so the common
@@ -109,9 +110,77 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       return 'That email address does not look right.';
     }
     if (password.length < 6) {
-      return 'Pick a password at least 6 characters long.';
+      return _signingIn
+          ? 'Enter your password.'
+          : 'Pick a password at least 6 characters long.';
     }
     return null;
+  }
+
+  Future<void> _signIn() async {
+    FocusScope.of(context).unfocus();
+    final validationError = _validateCredentials();
+    if (validationError != null) {
+      setState(() => _error = validationError);
+      return;
+    }
+
+    final here = PlantStore.instance.plants.length;
+    if (here > 0) {
+      final confirmed = await showAppConfirm(
+        context,
+        title: 'Leave these plants behind?',
+        message:
+            '${here == 1 ? 'The plant' : 'The $here plants'} on this phone '
+            "${here == 1 ? "isn't" : "aren't"} in an account, and can't be "
+            'brought back once you sign in to another one.',
+        confirmLabel: 'Sign in anyway',
+        destructive: true,
+      );
+      if (!confirmed || !mounted) return;
+    }
+
+    setState(() {
+      _isSubmitting = true;
+      _error = null;
+    });
+    try {
+      await AuthService.instance.signInExisting(
+        _emailController.text.trim(),
+        _passwordController.text,
+      );
+      if (mounted) MainShell.of(context)?.restart();
+    } catch (e) {
+      debugPrint('Sign in failed: $e');
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _error = authErrorMessage(e);
+      });
+    }
+  }
+
+  Future<void> _forgotPassword() async {
+    final email = await showAppPrompt(
+      context,
+      title: 'Reset your password',
+      hintText: 'Email',
+      initialValue: _emailController.text.trim(),
+      confirmLabel: 'Send reset link',
+    );
+    if (email == null) return;
+    try {
+      await AuthService.instance.sendPasswordReset(email);
+      if (mounted) {
+        showAppSnack(
+          context,
+          'If $email has an account, a reset link is on its way.',
+        );
+      }
+    } catch (e) {
+      debugPrint('Password reset failed: $e');
+      if (mounted) showAppSnack(context, authErrorMessage(e), error: true);
+    }
   }
 
   Future<void> _upgrade() async {
@@ -153,9 +222,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       confirmLabel: 'Sign out',
     );
     if (!confirmed) return;
-    await AuthService.instance.signOut();
-    if (!mounted) return;
-    Navigator.pop(context);
+    try {
+      await AuthService.instance.signOut();
+    } catch (e) {
+      debugPrint('Sign out failed: $e');
+    }
+    if (mounted) MainShell.of(context)?.restart();
   }
 
   Future<void> _changePassword() async {
@@ -179,7 +251,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       context,
       title: 'Delete account?',
       message:
-          'This permanently deletes every Space, plant, propagation, and '
+          'This permanently deletes every Space, plant, cutting and '
           'photo tied to this account. It cannot be undone.',
       confirmLabel: 'Delete everything',
       destructive: true,
@@ -192,6 +264,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         context,
         title: 'Confirm your password',
         hintText: 'Password',
+        obscureText: true,
         confirmLabel: 'Delete account',
       );
       if (password == null || !mounted) return;
@@ -200,8 +273,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     setState(() => _isSubmitting = true);
     try {
       await AuthService.instance.deleteAccount(currentPassword: password);
-      if (!mounted) return;
-      Navigator.pop(context);
+      if (mounted) MainShell.of(context)?.restart();
     } catch (e) {
       debugPrint('Account deletion failed: $e');
       if (!mounted) return;
@@ -229,9 +301,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             height: 104,
             child:
                 _isUploadingPhoto
-                    ? const Center(
-                      child: CircularProgressIndicator.adaptive(),
-                    )
+                    ? const Center(child: CircularProgressIndicator.adaptive())
                     : ProfileAvatar(photoUrl: currentPhoto, size: 104),
           ),
           Gap.lg,
@@ -332,13 +402,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Back up your plants',
+            _signingIn ? 'Sign in' : 'Back up your plants',
             style: AppTheme.plantNameStyle(context, size: 19),
           ),
           const SizedBox(height: 6),
           Text(
-            'Add an email and password so you can recover your Spaces and '
-            'plants on a new device, or after reinstalling.',
+            _signingIn
+                ? 'Get back the plants you saved with your email.'
+                : 'Add an email and password so you can get your plants back '
+                    'on a new phone, or after reinstalling.',
             style: TextStyle(fontSize: 13.5, height: 1.5, color: p.inkSoft),
           ),
           Gap.lg,
@@ -354,7 +426,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             controller: _passwordController,
             obscureText: true,
             textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _upgrade(),
+            onSubmitted: (_) => _signingIn ? _signIn() : _upgrade(),
             decoration: const InputDecoration(labelText: 'Password'),
           ),
           if (_error != null) ...[
@@ -363,49 +435,39 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ],
           Gap.md,
           FilledButton(
-            onPressed: _isSubmitting ? null : _upgrade,
+            onPressed:
+                _isSubmitting
+                    ? null
+                    : _signingIn
+                    ? _signIn
+                    : _upgrade,
             child:
                 _isSubmitting
                     ? const SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator.adaptive(
-                        strokeWidth: 2,
-                      ),
+                      child: CircularProgressIndicator.adaptive(strokeWidth: 2),
                     )
-                    : const Text('Save my account'),
+                    : Text(_signingIn ? 'Sign in' : 'Create account'),
           ),
-          Gap.lg,
-          Row(
-            children: [
-              Expanded(child: Divider(color: p.line)),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(
-                  'or continue with',
-                  style: TextStyle(fontSize: 12, color: p.inkFaint),
-                ),
-              ),
-              Expanded(child: Divider(color: p.line)),
-            ],
+          const SizedBox(height: 6),
+          TextButton(
+            onPressed:
+                _isSubmitting
+                    ? null
+                    : () => setState(() {
+                      _signingIn = !_signingIn;
+                      _error = null;
+                    }),
+            child: Text(
+              _signingIn ? 'Create an account instead' : 'I already have one',
+            ),
           ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              for (final provider in const ['Apple', 'Google', 'Facebook'])
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      right: provider == 'Facebook' ? 0 : 8,
-                    ),
-                    child: OutlinedButton(
-                      onPressed: () => _showComingSoon(provider),
-                      child: Text(provider),
-                    ),
-                  ),
-                ),
-            ],
-          ),
+          if (_signingIn)
+            TextButton(
+              onPressed: _isSubmitting ? null : _forgotPassword,
+              child: const Text('Forgot password?'),
+            ),
         ],
       ),
     );
@@ -450,10 +512,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
           ],
         ),
-        if (_error != null) ...[
-          Gap.md,
-          _ErrorLine(message: _error!),
-        ],
+        if (_error != null) ...[Gap.md, _ErrorLine(message: _error!)],
       ],
     );
   }
@@ -463,14 +522,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final isAnonymous = AuthService.instance.isAnonymous;
 
     return Scaffold(
-      appBar: const FrostedAppBar(title: 'Edit Profile'),
+      appBar: const TopBar(title: 'Profile'),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          Gap.screen,
-          16,
-          Gap.screen,
-          32,
-        ),
+        padding: const EdgeInsets.fromLTRB(Gap.screen, 16, Gap.screen, 32),
         children: [
           _avatarSection(),
           Gap.md,
@@ -509,11 +563,7 @@ class _ErrorLine extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: TextStyle(
-                fontSize: 12.5,
-                height: 1.4,
-                color: p.ink,
-              ),
+              style: TextStyle(fontSize: 12.5, height: 1.4, color: p.ink),
             ),
           ),
         ],
@@ -602,9 +652,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
               obscureText: true,
               autofocus: true,
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Current password',
-              ),
+              decoration: const InputDecoration(labelText: 'Current password'),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -635,10 +683,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
             const SizedBox(height: 4),
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: Text(
-                'Cancel',
-                style: TextStyle(color: p.inkSoft),
-              ),
+              child: Text('Cancel', style: TextStyle(color: p.inkSoft)),
             ),
           ],
         ),

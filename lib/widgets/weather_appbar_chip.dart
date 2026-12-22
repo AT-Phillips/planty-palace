@@ -5,12 +5,7 @@ import '../services/weather_preferences.dart';
 import '../services/weather_service.dart';
 import 'weather_detail_sheet.dart';
 
-/// Compact current-conditions chip for the leading slot of the 4 persistent
-/// tabs' app bars (Spaces/Care/Find/Guides - wherever AccountButton already
-/// sits on the trailing side). Tapping it opens the same weather detail
-/// sheet the old Spaces-only tile used to. Reads from the shared
-/// [WeatherStore] rather than fetching its own copy, since all 4 tabs are
-/// mounted at once via IndexedStack.
+/// Current conditions, small, in Today's app bar. Tap for the full sheet.
 class WeatherAppBarChip extends StatefulWidget {
   const WeatherAppBarChip({super.key});
 

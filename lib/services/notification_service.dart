@@ -1,19 +1,67 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../models/plant.dart';
-import '../utils/stable_id.dart';
+import '../utils/care_kind.dart';
+import '../utils/care_task.dart';
 import 'notification_preferences.dart';
-import 'plant_repository.dart';
 
-/// Schedules local "time to water" reminders.
+/// One reminder: [day] days from today.
+typedef Reminder = ({int day, String title, String body});
+
+/// Works out the reminders for the next two months: at most one a day,
+/// covering everything due by then.
 ///
-/// flutter_local_notifications does not support the Windows desktop target,
-/// so every public method no-ops there — this keeps `flutter run -d windows`
-/// usable for developing/testing everything else in the app.
+/// One a day rather than one per task, because iOS keeps only 64 pending
+/// notifications per app and silently drops the rest - which a few dozen
+/// plants would exceed. For the first week a day with anything outstanding
+/// gets a reminder; after that only days when something new comes due.
+List<Reminder> planReminders(Iterable<Plant> plants) {
+  final tasks = careTasksFor(plants);
+  final reminders = <Reminder>[];
+  for (var day = 0; day < 60; day++) {
+    final due = tasks.where((t) => t.dueIn <= day).toList();
+    if (due.isEmpty) continue;
+    if (day > 7 && !due.any((t) => t.dueIn == day)) continue;
+    reminders.add((day: day, title: _title(due), body: _body(due)));
+  }
+  return reminders;
+}
+
+String _title(List<CareTask> due) {
+  if (due.length == 1) {
+    return '${due.first.kind.label} ${due.first.plant.name}';
+  }
+  final plants = {for (final t in due) t.plant.id}.length;
+  return plants == 1
+      ? '${due.first.plant.name} needs care'
+      : '$plants plants need care';
+}
+
+String _body(List<CareTask> due) {
+  if (due.length == 1) return 'Due today. Check the soil or the pot first.';
+  return [
+    for (final kind in CareKind.values)
+      if (due.where((t) => t.kind == kind).toList() case final some
+          when some.isNotEmpty)
+        '${kind.label} ${_names(some)}',
+  ].join('. ');
+}
+
+String _names(List<CareTask> tasks) {
+  final names = [for (final t in tasks) t.plant.name];
+  if (names.length <= 3) return names.join(', ');
+  return '${names.take(2).join(', ')} and ${names.length - 2} more';
+}
+
+/// Schedules the daily care reminder on the device.
+///
+/// flutter_local_notifications has no Windows support, so everything here is
+/// a no-op there; that keeps `flutter run -d windows` usable for development.
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
   factory NotificationService() => _instance;
@@ -21,22 +69,100 @@ class NotificationService {
 
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
+  bool _askedPermission = false;
+
+  List<Plant> _latest = const [];
+  bool _syncing = false;
+  bool _again = false;
 
   Future<void> initialize() async {
     if (Platform.isWindows) return;
-
     tz_data.initializeTimeZones();
-
-    const androidSettings = AndroidInitializationSettings(
-      '@mipmap/ic_launcher',
+    await _plugin.initialize(
+      const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        // Permission is asked for once there is something to be reminded of,
+        // not in front of a blank screen on first launch.
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        ),
+      ),
     );
-    const iosSettings = DarwinInitializationSettings();
-    const initSettings = InitializationSettings(
-      android: androidSettings,
-      iOS: iosSettings,
-    );
-    await _plugin.initialize(initSettings);
+    _initialized = true;
+  }
 
+  /// Replaces every pending reminder with ones matching [plants] and the
+  /// current reminder settings.
+  Future<void> sync(List<Plant> plants) async {
+    _latest = plants;
+    if (Platform.isWindows || !_initialized) return;
+    // Ticking off several tasks quickly asks for several syncs. Run one at a
+    // time, and once more at the end if anything changed meanwhile.
+    if (_syncing) {
+      _again = true;
+      return;
+    }
+    _syncing = true;
+    try {
+      do {
+        _again = false;
+        await _replaceAll(_latest);
+      } while (_again);
+    } catch (e) {
+      debugPrint('Failed to schedule reminders: $e');
+    } finally {
+      _syncing = false;
+    }
+  }
+
+  /// Re-applies the reminder settings to the plants last synced.
+  Future<void> refresh() => sync(_latest);
+
+  Future<void> _replaceAll(List<Plant> plants) async {
+    await _plugin.cancelAll();
+    if (!NotificationPreferences.instance.enabled.value) return;
+    final reminders = planReminders(plants);
+    if (reminders.isEmpty) return;
+    await _requestPermission();
+
+    final time = NotificationPreferences.instance.reminderTime.value;
+    final now = DateTime.now();
+    for (final r in reminders) {
+      final at = DateTime(
+        now.year,
+        now.month,
+        now.day + r.day,
+        time.hour,
+        time.minute,
+      );
+      if (!at.isAfter(now)) continue;
+      await _plugin.zonedSchedule(
+        r.day,
+        r.title,
+        r.body,
+        // From the phone's own clock. tz.local is UTC unless it is set, which
+        // is how a 9:00 reminder used to arrive at 9:00 UTC.
+        tz.TZDateTime.from(at, tz.UTC),
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'care_reminders',
+            'Care reminders',
+            channelDescription: 'One reminder a day when plants need care',
+          ),
+          iOS: DarwinNotificationDetails(),
+        ),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+      );
+    }
+  }
+
+  Future<void> _requestPermission() async {
+    if (_askedPermission) return;
+    _askedPermission = true;
     await _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
@@ -47,258 +173,5 @@ class NotificationService {
           IOSFlutterLocalNotificationsPlugin
         >()
         ?.requestPermissions(alert: true, badge: true, sound: true);
-
-    _initialized = true;
-  }
-
-  Future<void> scheduleWateringReminder(Plant plant) async {
-    if (Platform.isWindows) return;
-    if (!_initialized) return;
-    if (!NotificationPreferences.instance.enabled.value) return;
-
-    final plantId = plant.id;
-    final lastWatered = plant.lastWatered;
-    final intervalDays = plant.wateringIntervalDays;
-    if (plantId == null) return;
-
-    final notificationId = stableNotificationId(plantId);
-    await cancelReminder(plantId);
-
-    if (lastWatered == null || intervalDays == null) return;
-
-    final reminderTime = NotificationPreferences.instance.reminderTime.value;
-    final dueDate = DateTime.parse(
-      lastWatered,
-    ).add(Duration(days: intervalDays));
-    var scheduledDate = tz.TZDateTime(
-      tz.local,
-      dueDate.year,
-      dueDate.month,
-      dueDate.day,
-      reminderTime.hour,
-      reminderTime.minute,
-    );
-    if (scheduledDate.isBefore(tz.TZDateTime.now(tz.local))) {
-      scheduledDate = tz.TZDateTime.now(
-        tz.local,
-      ).add(const Duration(minutes: 1));
-    }
-
-    await _plugin.zonedSchedule(
-      notificationId,
-      'Time to water ${plant.name}',
-      'It\'s been $intervalDays days since ${plant.name} was last watered.',
-      scheduledDate,
-      const NotificationDetails(
-        android: AndroidNotificationDetails(
-          'watering_reminders',
-          'Watering reminders',
-          channelDescription: 'Reminders to water your plants',
-        ),
-        iOS: DarwinNotificationDetails(),
-      ),
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
-    );
-  }
-
-  Future<void> cancelReminder(String plantId) async {
-    if (Platform.isWindows) return;
-    await _plugin.cancel(stableNotificationId(plantId));
-  }
-
-  Future<void> scheduleFertilizingReminder(Plant plant) async {
-    if (Platform.isWindows) return;
-    if (!_initialized) return;
-    if (!NotificationPreferences.instance.enabled.value) return;
-
-    final plantId = plant.id;
-    final lastFertilized = plant.lastFertilized;
-    final intervalDays = plant.fertilizingIntervalDays;
-    if (plantId == null) return;
-
-    final notificationId = stableNotificationId('$plantId-fertilize');
-    await cancelFertilizingReminder(plantId);
-
-    if (lastFertilized == null || intervalDays == null) return;
-
-    final reminderTime = NotificationPreferences.instance.reminderTime.value;
-    final dueDate = DateTime.parse(
-      lastFertilized,
-    ).add(Duration(days: intervalDays));
-    var scheduledDate = tz.TZDateTime(
-      tz.local,
-      dueDate.year,
-      dueDate.month,
-      dueDate.day,
-      reminderTime.hour,
-      reminderTime.minute,
-    );
-    if (scheduledDate.isBefore(tz.TZDateTime.now(tz.local))) {
-      scheduledDate = tz.TZDateTime.now(
-        tz.local,
-      ).add(const Duration(minutes: 1));
-    }
-
-    await _plugin.zonedSchedule(
-      notificationId,
-      'Time to fertilize ${plant.name}',
-      'It\'s been $intervalDays days since ${plant.name} was last fertilized.',
-      scheduledDate,
-      const NotificationDetails(
-        android: AndroidNotificationDetails(
-          'fertilizing_reminders',
-          'Fertilizing reminders',
-          channelDescription: 'Reminders to fertilize your plants',
-        ),
-        iOS: DarwinNotificationDetails(),
-      ),
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
-    );
-  }
-
-  Future<void> cancelFertilizingReminder(String plantId) async {
-    if (Platform.isWindows) return;
-    await _plugin.cancel(stableNotificationId('$plantId-fertilize'));
-  }
-
-  Future<void> scheduleRepottingReminder(Plant plant) async {
-    if (Platform.isWindows) return;
-    if (!_initialized) return;
-    if (!NotificationPreferences.instance.enabled.value) return;
-
-    final plantId = plant.id;
-    final lastRepotted = plant.lastRepotted;
-    final intervalDays = plant.repottingIntervalDays;
-    if (plantId == null) return;
-
-    final notificationId = stableNotificationId('$plantId-repot');
-    await cancelRepottingReminder(plantId);
-
-    if (lastRepotted == null || intervalDays == null) return;
-
-    final reminderTime = NotificationPreferences.instance.reminderTime.value;
-    final dueDate = DateTime.parse(
-      lastRepotted,
-    ).add(Duration(days: intervalDays));
-    var scheduledDate = tz.TZDateTime(
-      tz.local,
-      dueDate.year,
-      dueDate.month,
-      dueDate.day,
-      reminderTime.hour,
-      reminderTime.minute,
-    );
-    if (scheduledDate.isBefore(tz.TZDateTime.now(tz.local))) {
-      scheduledDate = tz.TZDateTime.now(
-        tz.local,
-      ).add(const Duration(minutes: 1));
-    }
-
-    await _plugin.zonedSchedule(
-      notificationId,
-      'Time to repot ${plant.name}',
-      'It\'s been $intervalDays days since ${plant.name} was last repotted.',
-      scheduledDate,
-      const NotificationDetails(
-        android: AndroidNotificationDetails(
-          'repotting_reminders',
-          'Repotting reminders',
-          channelDescription: 'Reminders to repot your plants',
-        ),
-        iOS: DarwinNotificationDetails(),
-      ),
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
-    );
-  }
-
-  Future<void> cancelRepottingReminder(String plantId) async {
-    if (Platform.isWindows) return;
-    await _plugin.cancel(stableNotificationId('$plantId-repot'));
-  }
-
-  Future<void> schedulePruningReminder(Plant plant) async {
-    if (Platform.isWindows) return;
-    if (!_initialized) return;
-    if (!NotificationPreferences.instance.enabled.value) return;
-
-    final plantId = plant.id;
-    final lastPruned = plant.lastPruned;
-    final intervalDays = plant.pruningIntervalDays;
-    if (plantId == null) return;
-
-    final notificationId = stableNotificationId('$plantId-prune');
-    await cancelPruningReminder(plantId);
-
-    if (lastPruned == null || intervalDays == null) return;
-
-    final reminderTime = NotificationPreferences.instance.reminderTime.value;
-    final dueDate = DateTime.parse(
-      lastPruned,
-    ).add(Duration(days: intervalDays));
-    var scheduledDate = tz.TZDateTime(
-      tz.local,
-      dueDate.year,
-      dueDate.month,
-      dueDate.day,
-      reminderTime.hour,
-      reminderTime.minute,
-    );
-    if (scheduledDate.isBefore(tz.TZDateTime.now(tz.local))) {
-      scheduledDate = tz.TZDateTime.now(
-        tz.local,
-      ).add(const Duration(minutes: 1));
-    }
-
-    await _plugin.zonedSchedule(
-      notificationId,
-      'Time to prune ${plant.name}',
-      'It\'s been $intervalDays days since ${plant.name} was last pruned.',
-      scheduledDate,
-      const NotificationDetails(
-        android: AndroidNotificationDetails(
-          'pruning_reminders',
-          'Pruning reminders',
-          channelDescription: 'Reminders to prune your plants',
-        ),
-        iOS: DarwinNotificationDetails(),
-      ),
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
-    );
-  }
-
-  Future<void> cancelPruningReminder(String plantId) async {
-    if (Platform.isWindows) return;
-    await _plugin.cancel(stableNotificationId('$plantId-prune'));
-  }
-
-  /// Re-syncs every plant's watering, fertilizing, repotting, and pruning
-  /// reminders against the current reminder time and enabled/disabled
-  /// state - schedules all of them if enabled, cancels all of them if
-  /// disabled. Called whenever either setting changes.
-  Future<void> refreshAllReminders() async {
-    final plants = await PlantRepository().getPlants();
-    if (NotificationPreferences.instance.enabled.value) {
-      for (final plant in plants) {
-        await scheduleWateringReminder(plant);
-        await scheduleFertilizingReminder(plant);
-        await scheduleRepottingReminder(plant);
-        await schedulePruningReminder(plant);
-      }
-    } else {
-      for (final plant in plants) {
-        await cancelReminder(plant.id!);
-        await cancelFertilizingReminder(plant.id!);
-        await cancelRepottingReminder(plant.id!);
-        await cancelPruningReminder(plant.id!);
-      }
-    }
   }
 }

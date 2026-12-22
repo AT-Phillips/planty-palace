@@ -199,7 +199,7 @@ class AppRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style:
                       serifTitle
@@ -215,7 +215,7 @@ class AppRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle!,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12.5,
@@ -451,71 +451,6 @@ class FilterPill extends StatelessWidget {
   }
 }
 
-/// A small, quiet inline button - the trailing "Sort" / "All spaces" control
-/// on a filter bar.
-///
-/// Replaces the bare `PopupMenuButton` + `Row(Icon, Text)` pattern, which
-/// rendered as unpadded raw text with no affordance that it was tappable.
-class InlineButton extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final VoidCallback onTap;
-  final bool trailingCaret;
-
-  const InlineButton({
-    super.key,
-    required this.label,
-    required this.icon,
-    required this.onTap,
-    this.trailingCaret = true,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return GestureDetector(
-      onTap: () {
-        Haptics.selection();
-        onTap();
-      },
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(11, 8, 9, 8),
-        decoration: BoxDecoration(
-          color: p.card,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: p.line, width: 1),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14, color: p.inkSoft),
-            const SizedBox(width: 5),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 108),
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: p.inkSoft,
-                ),
-              ),
-            ),
-            if (trailingCaret)
-              Icon(
-                Icons.keyboard_arrow_down_rounded,
-                size: 16,
-                color: p.inkFaint,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// A circular icon button on a soft tinted disc - the water/care action on a
 /// row.
 ///
@@ -571,214 +506,100 @@ class CircleAction extends StatelessWidget {
   }
 }
 
-/// A collapsible group - a header row that expands to reveal its children.
-///
-/// Replaces [ExpansionTile], whose fixed 56dp header height, centred trailing
-/// chevron, and automatic top/bottom dividers are unthemeable. This uses the
-/// app's own row rhythm, a rotating chevron, and a count "pip" in place of a
-/// subtitle line - so a hub section reads as designed content rather than a
-/// settings page.
-class AppExpander extends StatefulWidget {
-  final String title;
-  final String subtitle;
-  final List<Widget> children;
-  final bool initiallyExpanded;
+/// The small tinted square holding an icon that leads a row.
+class IconTile extends StatelessWidget {
+  final IconData icon;
+  final double size;
 
-  /// Optional trailing control shown in the header, left of the chevron.
-  final Widget? headerAction;
+  /// Draws it in the overdue color instead of green.
+  final bool urgent;
 
-  /// Optional leading visual (a thumbnail, an icon tile).
-  final Widget? leading;
-
-  final EdgeInsetsGeometry margin;
-
-  const AppExpander({
-    super.key,
-    required this.title,
-    required this.subtitle,
-    required this.children,
-    this.initiallyExpanded = false,
-    this.headerAction,
-    this.leading,
-    this.margin = const EdgeInsets.fromLTRB(Gap.screen, 0, Gap.screen, 12),
-  });
-
-  @override
-  State<AppExpander> createState() => _AppExpanderState();
-}
-
-class _AppExpanderState extends State<AppExpander>
-    with SingleTickerProviderStateMixin {
-  late bool _expanded = widget.initiallyExpanded;
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 240),
-    value: widget.initiallyExpanded ? 1 : 0,
-  );
-  late final Animation<double> _curve = CurvedAnimation(
-    parent: _controller,
-    curve: Curves.easeOutCubic,
-  );
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _toggle() {
-    Haptics.selection();
-    setState(() {
-      _expanded = !_expanded;
-      if (_expanded) {
-        _controller.forward();
-      } else {
-        _controller.reverse();
-      }
-    });
-  }
+  const IconTile(this.icon, {super.key, this.size = 38, this.urgent = false});
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: urgent ? p.coralSoft : p.fernSoft,
+        borderRadius: BorderRadius.circular(size * 0.32),
+      ),
+      child: Icon(icon, size: size * 0.5, color: urgent ? p.coral : p.fern),
+    );
+  }
+}
 
+/// Rows in one card, separated by hairlines that start at the text.
+class RowCard extends StatelessWidget {
+  final List<Widget> children;
+  final double dividerIndent;
+
+  const RowCard({super.key, required this.children, this.dividerIndent = 66});
+
+  @override
+  Widget build(BuildContext context) {
     return AppCard(
       padding: EdgeInsets.zero,
-      margin: widget.margin,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              onTap: _toggle,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  widget.leading == null ? 18 : 12,
-                  13,
-                  14,
-                  13,
-                ),
-                child: Row(
-                  children: [
-                    if (widget.leading != null) ...[widget.leading!, Gap.md],
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.title,
-                            style: TextStyle(
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w700,
-                              color: p.ink,
-                              letterSpacing: -0.1,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            widget.subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 12.5, color: p.inkFaint),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (widget.headerAction != null) widget.headerAction!,
-                    RotationTransition(
-                      turns: Tween<double>(
-                        begin: 0,
-                        end: 0.5,
-                      ).animate(_curve),
-                      child: Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        color: p.inkFaint,
-                        size: 22,
-                      ),
-                    ),
-                  ],
-                ),
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0)
+              Divider(
+                height: 1,
+                thickness: 1,
+                indent: dividerIndent,
+                color: context.palette.hairline,
               ),
-            ),
-          ),
-          SizeTransition(
-            sizeFactor: _curve,
-            child: FadeTransition(
-              opacity: _curve,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Divider(height: 1, thickness: 1, color: p.hairline),
-                  ...widget.children,
-                  const SizedBox(height: 6),
-                ],
-              ),
-            ),
-          ),
+            children[i],
+          ],
         ],
       ),
     );
   }
 }
 
-/// A floating primary action, shaped as a labelled pill.
-///
-/// Replaces [FloatingActionButton]. Material's FAB is a circle carrying a
-/// bare icon, with a fixed 56dp diameter and its own elevation model - and
-/// in this app it also collided visually with the round camera disc already
-/// anchored in the bottom navigation bar, so two different circles competed
-/// for "the add button". A labelled pill says what it does, and reads as
-/// part of this app rather than as the framework's default.
-class FloatingActionPill extends StatelessWidget {
+/// The one main action of a screen, fixed to the bottom.
+class BottomAction extends StatelessWidget {
   final String label;
-  final IconData icon;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
+  final bool busy;
 
-  const FloatingActionPill({
+  const BottomAction({
     super.key,
     required this.label,
     required this.onPressed,
-    this.icon = Icons.add_rounded,
+    this.busy = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4, right: 4),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(999),
-          boxShadow: p.shadowHi,
-        ),
-        child: Material(
-          color: p.fern,
-          borderRadius: BorderRadius.circular(999),
-          child: InkWell(
-            onTap: () {
-              Haptics.light();
-              onPressed();
-            },
-            borderRadius: BorderRadius.circular(999),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 15, 22, 15),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: 19, color: Colors.white),
-                  const SizedBox(width: 8),
-                  Text(
-                    label,
-                    style: const TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(Gap.screen, 12, Gap.screen, 12),
+      decoration: BoxDecoration(
+        color: p.ground,
+        border: Border(top: BorderSide(color: p.hairline)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: busy ? null : onPressed,
+            style: FilledButton.styleFrom(
+              shape: const StadiumBorder(),
+              padding: const EdgeInsets.symmetric(vertical: 15),
             ),
+            child:
+                busy
+                    ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator.adaptive(strokeWidth: 2),
+                    )
+                    : Text(label),
           ),
         ),
       ),

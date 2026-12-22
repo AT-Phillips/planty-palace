@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -10,6 +11,16 @@ import '../models/plant_photo.dart';
 import '../utils/care_kind.dart';
 import 'auth_service.dart';
 import 'photo_storage_service.dart';
+
+/// What it takes to put one care record back as it was.
+typedef CareUndo =
+    ({
+      String plantId,
+      CareKind kind,
+      String logId,
+      String? previous,
+      String? snoozedUntil,
+    });
 
 /// Firestore-backed replacement for the old local-SQLite DatabaseHelper.
 /// Every document lives under the current user's UID, so data is scoped per
@@ -68,10 +79,17 @@ class PlantRepository {
   CollectionReference<Map<String, dynamic>> _journal(String plantId) =>
       _plants.doc(plantId).collection('journal');
 
+  /// Waits for the server to confirm [write], but not for long. With no
+  /// signal Firestore keeps the write on the phone and sends it later, while
+  /// its future never completes - which would leave a save spinning forever.
+  static Future<void> _settled(Future<void> write) =>
+      write.timeout(const Duration(seconds: 4), onTimeout: () {});
+
   // --- Gardens ---
 
   Future<String> insertGarden(Garden garden) async {
-    final doc = await _gardens.add(garden.toMap());
+    final doc = _gardens.doc();
+    await _settled(doc.set(garden.toMap()));
     return doc.id;
   }
 
@@ -83,24 +101,19 @@ class PlantRepository {
   }
 
   Future<void> updateGarden(Garden garden) async {
-    await _gardens.doc(garden.id).update(garden.toMap());
+    await _settled(_gardens.doc(garden.id).update(garden.toMap()));
   }
 
-  /// Deletes a garden, reassigning its plants to the default garden rather
-  /// than deleting them. The default garden itself cannot be deleted.
-  Future<void> deleteGarden(String id) async {
-    final defaultGardenId = await getOrCreateDefaultGardenId();
-    if (id == defaultGardenId) return;
-
-    // One atomic batch rather than a round trip per plant: a Space with many
-    // plants reassigned far faster, and can't half-move if interrupted.
-    final toReassign = await _plants.where('gardenId', isEqualTo: id).get();
+  /// Deletes a Space, moving its plants to [moveTo] in the same commit so an
+  /// interruption can't leave them half moved.
+  Future<void> deleteGarden(String id, {required String moveTo}) async {
+    final plants = await _plants.where('gardenId', isEqualTo: id).get();
     final batch = _db.batch();
-    for (final doc in toReassign.docs) {
-      batch.update(doc.reference, {'gardenId': defaultGardenId});
+    for (final doc in plants.docs) {
+      batch.update(doc.reference, {'gardenId': moveTo});
     }
     batch.delete(_gardens.doc(id));
-    await batch.commit();
+    await _settled(batch.commit());
   }
 
   /// Hard-deletes every garden doc, including the default one - only for
@@ -114,68 +127,51 @@ class PlantRepository {
     await batch.commit();
   }
 
+  /// The Space a plant goes in when none was chosen. If the original default
+  /// has been renamed, that is the first Space there is, not a new one.
   Future<String> getOrCreateDefaultGardenId() async {
-    final existing =
-        await _gardens
-            .where('name', isEqualTo: defaultGardenName)
-            .limit(1)
-            .get();
-    if (existing.docs.isNotEmpty) {
-      return existing.docs.first.id;
+    final gardens = await getGardens();
+    for (final g in gardens) {
+      if (g.name == defaultGardenName) return g.id!;
     }
-    final doc = await _gardens.add({'name': defaultGardenName});
-    return doc.id;
+    if (gardens.isNotEmpty) return gardens.first.id!;
+    return insertGarden(Garden(name: defaultGardenName));
   }
 
-  Future<int> getPlantCountForGarden(String gardenId) async {
-    final aggregate =
-        await _plants.where('gardenId', isEqualTo: gardenId).count().get();
-    return aggregate.count ?? 0;
-  }
-
-  /// Every plant plus the Spaces they live in, in two round trips.
-  ///
-  /// The hub screen previously issued one aggregate count *per Space* on top
-  /// of a separate full plant fetch, so its load cost grew with the number of
-  /// Spaces (nine round trips for five Spaces). Since it already needs the
-  /// full plant list for the to-do section, the per-Space counts are derived
-  /// from that same list instead - fewer reads, lower billing, and counts
-  /// that can never disagree with the list they are counting.
-  Future<({List<Garden> spaces, List<Plant> plants, Map<String, int> counts})>
-  getHubSnapshot() async {
+  /// Every plant plus the Spaces they live in.
+  Future<({List<Garden> spaces, List<Plant> plants})> getHubSnapshot() async {
     final results = await Future.wait([_gardens.get(), _plants.get()]);
 
     final spaces =
-        results[0].docs
-            .map((d) => Garden.fromMap(d.data(), id: d.id))
-            .toList()
-          ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+        results[0].docs.map((d) => Garden.fromMap(d.data(), id: d.id)).toList()
+          ..sort(
+            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+          );
     final plants =
         results[1].docs.map((d) => Plant.fromMap(d.data(), id: d.id)).toList();
 
-    final counts = <String, int>{for (final s in spaces) s.id!: 0};
-    for (final plant in plants) {
-      // A plant with no gardenId (or one pointing at a deleted Space) simply
-      // is not counted against any Space, rather than crashing the hub.
-      final id = plant.gardenId;
-      if (id != null && counts.containsKey(id)) {
-        counts[id] = counts[id]! + 1;
-      }
-    }
-
-    return (spaces: spaces, plants: plants, counts: counts);
+    return (spaces: spaces, plants: plants);
   }
 
-  /// How many care events were logged since [since] - the "done today"
-  /// counter on the hub. A single query against the care log, rather than
-  /// per-plant history fetches.
-  Future<int> getCareEventCountSince(DateTime since) async {
-    final aggregate =
+  /// Care recorded since [since], newest first.
+  Future<List<({String logId, String plantId, CareKind kind})>> getCareSince(
+    DateTime since,
+  ) async {
+    final snapshot =
         await _careLog
             .where('wateredAt', isGreaterThanOrEqualTo: since.toIso8601String())
-            .count()
+            .orderBy('wateredAt', descending: true)
             .get();
-    return aggregate.count ?? 0;
+    return [
+      for (final d in snapshot.docs)
+        (
+          logId: d.id,
+          plantId: d.data()['plantId'] as String,
+          kind: CareKindInfo.fromLogType(
+            d.data()['type'] as String? ?? 'watering',
+          ),
+        ),
+    ];
   }
 
   // --- Plants ---
@@ -185,74 +181,65 @@ class PlantRepository {
     return snapshot.docs.map((d) => Plant.fromMap(d.data(), id: d.id)).toList();
   }
 
-  Future<List<Plant>> getPlantsByGarden(String gardenId) async {
-    final snapshot = await _plants.where('gardenId', isEqualTo: gardenId).get();
-    return snapshot.docs.map((d) => Plant.fromMap(d.data(), id: d.id)).toList();
-  }
-
   Future<String> insertPlant(Plant plant) async {
-    final doc = await _plants.add(plant.toMap());
+    final doc = _plants.doc();
+    await _settled(doc.set(plant.toMap()));
     return doc.id;
   }
 
   Future<void> updatePlant(Plant plant) async {
-    await _plants.doc(plant.id).update(plant.toMap());
+    await _settled(_plants.doc(plant.id).update(plant.toMap()));
   }
 
-  /// Records that [kind] was performed on a plant just now.
-  ///
-  /// The plant's "last performed" stamp and the care-log entry are written in
-  /// a single atomic batch. Previously these were two sequential round trips,
-  /// which was not only twice the latency on every tap of a water button but
-  /// could also leave the plant marked cared-for with no history row (or the
-  /// reverse) if the second write failed.
-  Future<void> markCare(String plantId, CareKind kind) async {
-    final now = DateTime.now().toIso8601String();
-    final batch = _db.batch();
-    batch.update(_plants.doc(plantId), {kind.lastPerformedField: now});
-    batch.set(_careLog.doc(), {
-      'plantId': plantId,
-      'wateredAt': now,
-      'type': kind.logType,
-    });
-    await batch.commit();
-  }
-
-  /// Records [kind] against many plants at once - the Care screen's bulk
-  /// action. One batch for the whole selection rather than a pair of writes
-  /// per plant, so selecting twenty plants costs one commit instead of forty
-  /// round trips.
-  ///
-  /// Firestore caps a batch at 500 writes; each plant costs two, so the work
-  /// is chunked to stay inside that limit.
-  Future<void> markCareBulk(Iterable<String> plantIds, CareKind kind) async {
-    final now = DateTime.now().toIso8601String();
-    final ids = plantIds.toList();
-    const perBatch = 200;
-
-    for (var start = 0; start < ids.length; start += perBatch) {
-      final chunk = ids.skip(start).take(perBatch);
+  /// Records care as done at [at]: the plant's "last done" stamp and a history
+  /// entry, together. The entry ids come back at once, before the write lands,
+  /// so an undo is possible even offline.
+  ({List<String> logIds, Future<void> done}) recordCare(
+    List<({String plantId, CareKind kind})> items,
+    DateTime at,
+  ) {
+    final stamp = at.toIso8601String();
+    final logs = [for (final _ in items) _careLog.doc()];
+    final commits = <Future<void>>[];
+    // Firestore allows 500 writes per batch, and each item is two.
+    for (var start = 0; start < items.length; start += 200) {
       final batch = _db.batch();
-      for (final id in chunk) {
-        batch.update(_plants.doc(id), {kind.lastPerformedField: now});
-        batch.set(_careLog.doc(), {
-          'plantId': id,
-          'wateredAt': now,
+      for (var i = start; i < items.length && i < start + 200; i++) {
+        final (:plantId, :kind) = items[i];
+        batch.update(_plants.doc(plantId), {
+          kind.lastPerformedField: stamp,
+          'snoozes.${kind.name}': FieldValue.delete(),
+        });
+        batch.set(logs[i], {
+          'plantId': plantId,
+          'wateredAt': stamp,
           'type': kind.logType,
         });
+      }
+      commits.add(batch.commit());
+    }
+    return (
+      logIds: [for (final log in logs) log.id],
+      done: Future.wait(commits),
+    );
+  }
+
+  Future<void> undoCare(List<CareUndo> items) async {
+    for (var start = 0; start < items.length; start += 200) {
+      final batch = _db.batch();
+      for (final u in items.skip(start).take(200)) {
+        batch.update(_plants.doc(u.plantId), {
+          u.kind.lastPerformedField: u.previous,
+          if (u.snoozedUntil != null) 'snoozes.${u.kind.name}': u.snoozedUntil,
+        });
+        batch.delete(_careLog.doc(u.logId));
       }
       await batch.commit();
     }
   }
 
-  Future<void> markWatered(String plantId) => markCare(plantId, CareKind.water);
-
-  Future<void> markFertilized(String plantId) =>
-      markCare(plantId, CareKind.feed);
-
-  Future<void> markRepotted(String plantId) => markCare(plantId, CareKind.repot);
-
-  Future<void> markPruned(String plantId) => markCare(plantId, CareKind.prune);
+  Future<void> setSnoozes(String plantId, Map<String, String> snoozes) =>
+      _plants.doc(plantId).update({'snoozes': snoozes});
 
   /// Deletes a plant and everything hanging off it.
   ///
@@ -275,12 +262,12 @@ class PlantRepository {
       }
     }
     batch.delete(_plants.doc(id));
-    await batch.commit();
+    await _settled(batch.commit());
 
     // Storage objects live outside Firestore, so they can't join the batch.
     // Done after the commit: a leftover image file is harmless, whereas a
     // Firestore row pointing at a deleted file would render broken.
-    await PhotoStorageService().deleteAllPhotosForPlant(id);
+    unawaited(PhotoStorageService().deleteAllPhotosForPlant(id));
   }
 
   // --- Growth photo timeline ---
@@ -352,11 +339,13 @@ class PlantRepository {
     String wateredAt, {
     String type = 'watering',
   }) async {
-    await _careLog.add({
-      'plantId': plantId,
-      'wateredAt': wateredAt,
-      'type': type,
-    });
+    await _settled(
+      _careLog.doc().set({
+        'plantId': plantId,
+        'wateredAt': wateredAt,
+        'type': type,
+      }),
+    );
   }
 
   /// Returns watering and fertilizing events for a plant, most recent first.
@@ -412,13 +401,12 @@ class PlantRepository {
 
   Future<JournalEntry> addJournalEntry(String plantId, String text) async {
     final createdAt = DateTime.now().toIso8601String();
-    final doc = await _journal(
-      plantId,
-    ).add({'text': text, 'createdAt': createdAt});
+    final doc = _journal(plantId).doc();
+    await _settled(doc.set({'text': text, 'createdAt': createdAt}));
     return JournalEntry(id: doc.id, text: text, createdAt: createdAt);
   }
 
   Future<void> deleteJournalEntry(String plantId, String entryId) async {
-    await _journal(plantId).doc(entryId).delete();
+    await _settled(_journal(plantId).doc(entryId).delete());
   }
 }

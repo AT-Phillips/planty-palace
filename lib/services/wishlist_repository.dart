@@ -40,11 +40,6 @@ class WishlistRepository {
         .toList();
   }
 
-  Future<int> getWishlistCount() async {
-    final aggregate = await _wishlist.count().get();
-    return aggregate.count ?? 0;
-  }
-
   Future<bool> isSaved(String scientificName) async {
     final doc = await _wishlist.doc(WishlistItem.keyFor(scientificName)).get();
     return doc.exists;
@@ -66,6 +61,16 @@ class WishlistRepository {
 
   Future<void> remove(String scientificName) async {
     await _wishlist.doc(WishlistItem.keyFor(scientificName)).delete();
+  }
+
+  /// For full account deletion.
+  Future<void> deleteAll() async {
+    final snapshot = await _wishlist.get();
+    final batch = FirebaseFirestore.instance.batch();
+    for (final doc in snapshot.docs) {
+      batch.delete(doc.reference);
+    }
+    await batch.commit();
   }
 
   /// Flips saved state for a species and returns the new value (true = now

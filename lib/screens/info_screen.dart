@@ -4,7 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../content/app_links.dart';
 import '../styles/app_theme.dart';
 import '../widgets/app_dialogs.dart';
-import '../widgets/frosted_app_bar.dart';
+import '../widgets/top_bar.dart';
 import '../widgets/primitives.dart';
 
 /// Generic static-content screen, reused for Help & Support, FAQ, Privacy
@@ -39,8 +39,11 @@ class InfoScreen extends StatelessWidget {
     try {
       final launched = await launchUrl(uri);
       if (!launched && context.mounted) {
-        showAppSnack(context, 'No email app is set up on this device.',
-            error: true);
+        showAppSnack(
+          context,
+          'No email app is set up on this device.',
+          error: true,
+        );
       }
     } catch (_) {
       if (context.mounted) {
@@ -55,7 +58,7 @@ class InfoScreen extends StatelessWidget {
     final bodyStyle = TextStyle(fontSize: 14.5, height: 1.62, color: p.inkSoft);
 
     return Scaffold(
-      appBar: FrostedAppBar(title: title),
+      appBar: TopBar(title: title),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Gap.screen, 12, Gap.screen, 40),
         children: [

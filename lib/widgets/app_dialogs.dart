@@ -31,8 +31,7 @@ Future<bool> showAppConfirm(
     context: context,
     builder: (context) {
       final p = context.palette;
-      final accent =
-          destructive ? Theme.of(context).colorScheme.error : p.fern;
+      final accent = destructive ? Theme.of(context).colorScheme.error : p.fern;
 
       return Dialog(
         backgroundColor: Colors.transparent,
@@ -58,11 +57,7 @@ Future<bool> showAppConfirm(
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.45,
-                  color: p.inkSoft,
-                ),
+                style: TextStyle(fontSize: 14, height: 1.45, color: p.inkSoft),
               ),
               const SizedBox(height: 24),
               _DialogButton(
@@ -98,71 +93,118 @@ Future<String?> showAppPrompt(
   String? initialValue,
   String confirmLabel = 'Save',
   int maxLines = 1,
+  bool obscureText = false,
 }) async {
-  final controller = TextEditingController(text: initialValue);
-  try {
-    final result = await showDialog<String>(
-      context: context,
-      builder: (context) {
-        final p = context.palette;
-        void submit() =>
-            Navigator.pop(context, controller.text.trim());
+  final result = await showDialog<String>(
+    context: context,
+    builder:
+        (context) => _PromptDialog(
+          title: title,
+          hintText: hintText,
+          initialValue: initialValue,
+          confirmLabel: confirmLabel,
+          maxLines: maxLines,
+          obscureText: obscureText,
+        ),
+  );
+  return result == null || result.isEmpty ? null : result;
+}
 
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Container(
-            decoration: BoxDecoration(
-              color: p.cardRaised,
-              borderRadius: AppRadius.xlAll,
-              boxShadow: p.shadowHi,
+/// Owns its text controller, so it lives until the dialog has finished
+/// closing rather than being disposed while still on screen.
+class _PromptDialog extends StatefulWidget {
+  final String title;
+  final String? hintText;
+  final String? initialValue;
+  final String confirmLabel;
+  final int maxLines;
+  final bool obscureText;
+
+  const _PromptDialog({
+    required this.title,
+    required this.hintText,
+    required this.initialValue,
+    required this.confirmLabel,
+    required this.maxLines,
+    required this.obscureText,
+  });
+
+  @override
+  State<_PromptDialog> createState() => _PromptDialogState();
+}
+
+class _PromptDialogState extends State<_PromptDialog> {
+  late final _controller = TextEditingController(text: widget.initialValue);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final text = _controller.text;
+    Navigator.pop(context, widget.obscureText ? text : text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final single = widget.maxLines == 1;
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 32),
+      child: Container(
+        decoration: BoxDecoration(
+          color: p.cardRaised,
+          borderRadius: AppRadius.xlAll,
+          boxShadow: p.shadowHi,
+        ),
+        padding: const EdgeInsets.fromLTRB(22, 24, 22, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              widget.title,
+              textAlign: TextAlign.center,
+              style: AppTheme.plantNameStyle(context, size: 20),
             ),
-            padding: const EdgeInsets.fromLTRB(22, 24, 22, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: AppTheme.plantNameStyle(context, size: 20),
-                ),
-                const SizedBox(height: 18),
-                TextField(
-                  controller: controller,
-                  autofocus: true,
-                  maxLines: maxLines,
-                  textCapitalization: TextCapitalization.sentences,
-                  textInputAction:
-                      maxLines == 1 ? TextInputAction.done : TextInputAction.newline,
-                  onSubmitted: maxLines == 1 ? (_) => submit() : null,
-                  decoration: InputDecoration(hintText: hintText),
-                ),
-                const SizedBox(height: 20),
-                _DialogButton(
-                  label: confirmLabel,
-                  background: p.fern,
-                  foreground: Colors.white,
-                  onTap: submit,
-                ),
-                const SizedBox(height: 6),
-                _DialogButton(
-                  label: 'Cancel',
-                  background: Colors.transparent,
-                  foreground: p.inkSoft,
-                  onTap: () => Navigator.pop(context),
-                ),
-              ],
+            const SizedBox(height: 18),
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              maxLines: widget.maxLines,
+              obscureText: widget.obscureText,
+              textCapitalization:
+                  widget.obscureText
+                      ? TextCapitalization.none
+                      : TextCapitalization.sentences,
+              textInputAction:
+                  single ? TextInputAction.done : TextInputAction.newline,
+              onSubmitted: single ? (_) => _submit() : null,
+              decoration: InputDecoration(hintText: widget.hintText),
             ),
-          ),
-        );
-      },
+            const SizedBox(height: 20),
+            _DialogButton(
+              label: widget.confirmLabel,
+              background: p.fern,
+              foreground: Colors.white,
+              onTap: _submit,
+            ),
+            const SizedBox(height: 6),
+            _DialogButton(
+              label: 'Cancel',
+              background: Colors.transparent,
+              foreground: p.inkSoft,
+              onTap: () => Navigator.pop(context),
+            ),
+          ],
+        ),
+      ),
     );
-    if (result == null || result.isEmpty) return null;
-    return result;
-  } finally {
-    controller.dispose();
   }
 }
 
@@ -255,53 +297,69 @@ Future<T?> showAppMenu<T>(
                 padding: const EdgeInsets.fromLTRB(24, 2, 24, 10),
                 child: Text(title, style: AppTheme.sectionLabelStyle(context)),
               ),
-            for (final option in options)
-              Material(
-                type: MaterialType.transparency,
-                child: InkWell(
-                  onTap: () {
-                    Haptics.selection();
-                    Navigator.of(context).pop(option.value);
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 15,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          option.icon,
-                          size: 20,
-                          color:
-                              option.destructive
-                                  ? Theme.of(context).colorScheme.error
-                                  : (option.selected ? p.fern : p.inkSoft),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Text(
-                            option.label,
-                            style: TextStyle(
-                              fontSize: 15.5,
-                              fontWeight:
-                                  option.selected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                              color:
-                                  option.destructive
-                                      ? Theme.of(context).colorScheme.error
-                                      : p.ink,
-                            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: EdgeInsets.zero,
+                children: [
+                  for (final option in options)
+                    Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(
+                        onTap: () {
+                          Haptics.selection();
+                          Navigator.of(context).pop(option.value);
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 15,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                option.icon,
+                                size: 20,
+                                color:
+                                    option.destructive
+                                        ? Theme.of(context).colorScheme.error
+                                        : (option.selected
+                                            ? p.fern
+                                            : p.inkSoft),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Text(
+                                  option.label,
+                                  style: TextStyle(
+                                    fontSize: 15.5,
+                                    fontWeight:
+                                        option.selected
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                    color:
+                                        option.destructive
+                                            ? Theme.of(
+                                              context,
+                                            ).colorScheme.error
+                                            : p.ink,
+                                  ),
+                                ),
+                              ),
+                              if (option.selected)
+                                Icon(
+                                  Icons.check_rounded,
+                                  size: 19,
+                                  color: p.fern,
+                                ),
+                            ],
                           ),
                         ),
-                        if (option.selected)
-                          Icon(Icons.check_rounded, size: 19, color: p.fern),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
+                ],
               ),
+            ),
             const SizedBox(height: 10),
           ],
         ),
@@ -364,11 +422,7 @@ class AppErrorView extends StatelessWidget {
   final String message;
   final VoidCallback onRetry;
 
-  const AppErrorView({
-    super.key,
-    required this.message,
-    required this.onRetry,
-  });
+  const AppErrorView({super.key, required this.message, required this.onRetry});
 
   @override
   Widget build(BuildContext context) {
@@ -385,11 +439,7 @@ class AppErrorView extends StatelessWidget {
                 color: p.coralSoft,
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                Icons.cloud_off_rounded,
-                size: 34,
-                color: p.coral,
-              ),
+              child: Icon(Icons.cloud_off_rounded, size: 34, color: p.coral),
             ),
             Gap.lg,
             Text(

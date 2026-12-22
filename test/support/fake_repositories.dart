@@ -8,6 +8,7 @@ import 'package:planty_palace/models/plant_photo.dart';
 import 'package:planty_palace/models/propagation.dart';
 import 'package:planty_palace/models/wishlist_item.dart';
 import 'package:planty_palace/services/plant_repository.dart';
+import 'package:planty_palace/services/plant_store.dart';
 import 'package:planty_palace/services/propagation_repository.dart';
 import 'package:planty_palace/services/wishlist_repository.dart';
 import 'package:planty_palace/utils/care_kind.dart';
@@ -128,62 +129,105 @@ class FakePlantRepository extends PlantRepository {
   }
 
   @override
-  Future<List<Plant>> getPlantsByGarden(String gardenId) async {
-    _guard();
-    return plants.where((p) => p.gardenId == gardenId).toList();
-  }
-
-  @override
   Future<List<Garden>> getGardens() async {
     _guard();
     return List.of(gardens);
   }
 
   @override
-  Future<({Map<String, int> counts, List<Plant> plants, List<Garden> spaces})>
-  getHubSnapshot() async {
+  Future<({List<Garden> spaces, List<Plant> plants})> getHubSnapshot() async {
     _guard();
-    final counts = <String, int>{for (final g in gardens) g.id!: 0};
-    for (final plant in plants) {
-      final id = plant.gardenId;
-      if (id != null && counts.containsKey(id)) counts[id] = counts[id]! + 1;
-    }
-    return (spaces: List.of(gardens), plants: List.of(plants), counts: counts);
+    return (spaces: List.of(gardens), plants: List.of(plants));
   }
 
   @override
-  Future<int> getCareEventCountSince(DateTime since) async {
+  Future<List<({String logId, String plantId, CareKind kind})>> getCareSince(
+    DateTime since,
+  ) async {
     _guard();
-    return 2;
+    return List.of(log);
+  }
+
+  /// Care recorded today, newest first.
+  List<({String logId, String plantId, CareKind kind})> log = [];
+  int _nextLog = 0;
+
+  /// Makes writes fail while reads carry on working.
+  bool failWrites = false;
+
+  Plant plant(String id) => plants.firstWhere((p) => p.id == id);
+
+  void _set(Plant updated) =>
+      plants = [for (final p in plants) p.id == updated.id ? updated : p];
+
+  @override
+  ({List<String> logIds, Future<void> done}) recordCare(
+    List<({String plantId, CareKind kind})> items,
+    DateTime at,
+  ) {
+    final ids = [for (final _ in items) 'log${_nextLog++}'];
+    calls.add(
+      'recordCare:'
+      '${items.map((i) => '${i.plantId}/${i.kind.name}').join(',')}',
+    );
+    if (failWrites) {
+      return (
+        logIds: ids,
+        done: Future<void>.delayed(
+          const Duration(milliseconds: 1),
+          () => throw StateError('offline'),
+        ),
+      );
+    }
+    for (var i = 0; i < items.length; i++) {
+      _set(items[i].kind.withPerformed(plant(items[i].plantId), at));
+      log.insert(0, (
+        logId: ids[i],
+        plantId: items[i].plantId,
+        kind: items[i].kind,
+      ));
+    }
+    return (logIds: ids, done: Future.value());
   }
 
   @override
-  Future<int> getPlantCountForGarden(String gardenId) async {
-    _guard();
-    return plants.where((p) => p.gardenId == gardenId).length;
-  }
-
-  @override
-  Future<String> getOrCreateDefaultGardenId() async => 'g1';
-
-  @override
-  Future<void> markCare(String plantId, CareKind kind) async {
-    calls.add('markCare:$plantId:${kind.name}');
-    final index = plants.indexWhere((p) => p.id == plantId);
-    if (index != -1) {
-      plants[index] = kind.withPerformed(plants[index], DateTime.now());
+  Future<void> undoCare(List<CareUndo> items) async {
+    calls.add('undoCare:${items.length}');
+    for (final u in items) {
+      final map = plant(u.plantId).toMap();
+      map[u.kind.lastPerformedField] = u.previous;
+      _set(Plant.fromMap(map, id: u.plantId));
+      log.removeWhere((l) => l.logId == u.logId);
     }
   }
 
   @override
-  Future<void> markCareBulk(Iterable<String> plantIds, CareKind kind) async {
-    calls.add('markCareBulk:${plantIds.length}:${kind.name}');
-    for (final id in plantIds) {
-      final index = plants.indexWhere((p) => p.id == id);
-      if (index != -1) {
-        plants[index] = kind.withPerformed(plants[index], DateTime.now());
-      }
-    }
+  Future<void> setSnoozes(String plantId, Map<String, String> snoozes) async {
+    calls.add('setSnoozes:$plantId:${snoozes.keys.join(',')}');
+    _set(plant(plantId).copyWith(snoozes: snoozes));
+  }
+
+  @override
+  Future<String> insertPlant(Plant plant) async {
+    final id = 'new${plants.length}';
+    calls.add('insertPlant:${plant.name}:${plant.gardenId}');
+    plants = [...plants, plant.copyWith(id: id)];
+    return id;
+  }
+
+  @override
+  Future<void> updatePlant(Plant plant) async {
+    calls.add('updatePlant:${plant.id}');
+    _set(plant);
+  }
+
+  @override
+  Future<void> logCareEvent(
+    String plantId,
+    String wateredAt, {
+    String type = 'watering',
+  }) async {
+    calls.add('logCareEvent:$plantId:$type');
   }
 
   @override
@@ -208,8 +252,8 @@ class FakePlantRepository extends PlantRepository {
   }
 
   @override
-  Future<void> deleteGarden(String id) async {
-    calls.add('deleteGarden:$id');
+  Future<void> deleteGarden(String id, {required String moveTo}) async {
+    calls.add('deleteGarden:$id>$moveTo');
     gardens.removeWhere((g) => g.id == id);
   }
 
@@ -227,7 +271,8 @@ class FakePlantRepository extends PlantRepository {
   Future<List<JournalEntry>> getJournalEntries(String plantId) async => [
     JournalEntry(
       id: 'j1',
-      text: 'New leaf unfurling on the north side. Moved it a foot closer '
+      text:
+          'New leaf unfurling on the north side. Moved it a foot closer '
           'to the window.',
       createdAt: daysAgo(4),
     ),
@@ -250,15 +295,57 @@ class FakePlantRepository extends PlantRepository {
 }
 
 class FakePropagationRepository extends PropagationRepository {
-  FakePropagationRepository({this.count = 3}) : super.raw();
+  FakePropagationRepository(this.cuttings) : super.raw();
 
-  final int count;
+  List<Propagation> cuttings;
+
+  static List<Propagation> sample() => [
+    Propagation(
+      id: 'c1',
+      name: 'Pothos cutting',
+      method: 'Water',
+      startedAt: daysAgo(12),
+      notes: 'Two nodes under water, on the kitchen sill.',
+      parentSpeciesSnapshot: 'Epipremnum aureum',
+    ),
+    Propagation(
+      id: 'c2',
+      name: 'Monstera node',
+      method: 'Soil',
+      startedAt: daysAgo(70),
+      parentPlantId: 'p2',
+      isPromoted: true,
+      promotedPlantId: 'p2',
+    ),
+  ];
 
   @override
-  Future<int> getPropagationCount() async => count;
+  Future<List<Propagation>> getPropagations() async => List.of(cuttings);
 
   @override
-  Future<List<Propagation>> getPropagations() async => [];
+  Future<List<PlantPhoto>> getPhotos(String propagationId) async => [];
+
+  @override
+  Future<String> insertPropagation(Propagation propagation) async {
+    final id = 'c${cuttings.length + 1}';
+    cuttings = [propagation.copyWith(id: id), ...cuttings];
+    return id;
+  }
+
+  @override
+  Future<void> updatePropagation(Propagation propagation) async {
+    cuttings = [
+      for (final c in cuttings) c.id == propagation.id ? propagation : c,
+    ];
+  }
+
+  @override
+  Future<void> markPromoted(String id, String plantId) async {
+    cuttings = [
+      for (final c in cuttings)
+        c.id == id ? c.copyWith(isPromoted: true, promotedPlantId: plantId) : c,
+    ];
+  }
 }
 
 class FakeWishlistRepository extends WishlistRepository {
@@ -285,20 +372,28 @@ class FakeWishlistRepository extends WishlistRepository {
 
   @override
   Future<List<WishlistItem>> getWishlist() async => List.of(items);
+
+  @override
+  Future<bool> isSaved(String scientificName) async =>
+      items.any((i) => i.scientificName == scientificName);
 }
 
 /// Installs the fakes for the duration of a test. Returns the plant fake so
 /// the test can inspect [FakePlantRepository.calls] or mutate its data.
 FakePlantRepository installFakeRepositories({
   FakePlantRepository? plantRepository,
-  int propagationCount = 3,
+  List<Propagation>? cuttings,
   List<WishlistItem>? wishlist,
 }) {
   final plants = plantRepository ?? FakePlantRepository();
   PlantRepository.testFactory = () => plants;
-  PropagationRepository.testFactory =
-      () => FakePropagationRepository(count: propagationCount);
-  WishlistRepository.testFactory = () => FakeWishlistRepository(items: wishlist);
+  final propagations = FakePropagationRepository(
+    cuttings ?? FakePropagationRepository.sample(),
+  );
+  PropagationRepository.testFactory = () => propagations;
+  WishlistRepository.testFactory =
+      () => FakeWishlistRepository(items: wishlist);
+  PlantStore.instance.reset();
   return plants;
 }
 

@@ -1,26 +1,39 @@
+/// Everything in Help, as question and answer.
 const List<(String, String)> faqEntries = [
   (
     'How do I add a plant?',
-    'Tap the camera button on the main tab bar, take or choose a photo, and Thicket will try to identify the species and suggest care info automatically.',
+    'Tap + in the middle of the tab bar. Take a photo to have it identified, or search by name. Not listed? You can add it under any name and set its care yourself.',
   ),
   (
-    'Where does the care and watering info come from?',
-    "Plant identification is powered by PlantNet, and care guidance (like watering frequency) comes from Thicket's own plant library, or from Perenual's database for less common plants. Pet safety in our library is based on the ASPCA's plant lists. You can always edit the suggested details.",
+    "It isn't thirsty yet. What do I do?",
+    'Tap the task on Today and choose Tomorrow or In 3 days. If it keeps happening, open the plant and change its schedule: light, pot size and season all matter.',
+  ),
+  (
+    'I got the plant wrong. Can I change it?',
+    "Yes. Open the plant, tap the three dots, then Edit. You can change its species, name, photo, Space and schedule. Its history stays.",
   ),
   (
     'What are Spaces?',
-    "Spaces let you organize your plants by room or area - Living Room, Backyard, Office, and so on. You'll find them on the My Spaces tab.",
+    'Places plants live: living room, balcony, office. Find them on the Plants tab. To move a plant, edit it and pick another Space.',
   ),
   (
-    'How do watering reminders work?',
-    "Each plant with a watering interval gets a reminder notification when it's due. You can change the daily reminder time, or turn reminders off entirely, in Settings.",
+    'How do reminders work?',
+    "You get at most one a day, and only when something is due. Change the time or turn it off in Settings. If none arrive, check that notifications are allowed for Thicket in your phone's settings.",
   ),
   (
-    'Will my plants and photos sync if I get a new phone?',
-    "Yes, once you save an account (email and password) under Account, your Gardens, plants, care history, and photos all sync to that account and will be there on any device you sign into.",
+    'The photo match is wrong, or there is none',
+    'Use a sharp photo of one leaf or flower, in good light, filling most of the frame. You can also search by name instead.',
+  ),
+  (
+    'Will my plants be there on a new phone?',
+    'Only if you have an account. Tap your profile in Settings and add an email and password. On the new phone, choose "I already have one" there and sign in.',
+  ),
+  (
+    'Where does the care advice come from?',
+    "Thicket's own plant library, or the Perenual database for less common plants. Pet safety in our library follows the ASPCA's plant lists. Photos are identified by Pl@ntNet. Treat it all as a starting point: you can edit any of it.",
   ),
   (
     'Where does the weather come from?',
-    "Local weather is shown at the top of My Spaces using your device's location, or a manually chosen city if you set one in Settings.",
+    "OpenWeather, for your phone's location or a city you choose. Tap the temperature at the top of Today to change it, or turn it off in Settings.",
   ),
 ];

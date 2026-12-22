@@ -4,18 +4,16 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../content/app_links.dart';
 import '../content/faq_content.dart';
-import '../content/help_content.dart';
 import '../content/legal_content.dart';
 import '../screens/info_screen.dart';
-import '../screens/schedules_screen.dart';
+import '../services/notification_preferences.dart';
 import '../services/theme_controller.dart';
-import '../services/weather_service.dart';
+import '../services/weather_preferences.dart';
 import '../styles/app_theme.dart';
 import '../utils/app_page_route.dart';
 import 'app_dialogs.dart';
 import 'inset_group.dart';
 import 'primitives.dart';
-import 'weather_detail_sheet.dart';
 
 /// All former Settings-tab content, as a plain widget (no Scaffold/AppBar of
 /// its own) so it can be embedded inline at the bottom of the Account screen
@@ -26,10 +24,6 @@ import 'weather_detail_sheet.dart';
 /// is fixed.
 class SettingsSections extends StatelessWidget {
   const SettingsSections({super.key});
-
-  void _showComingSoon(BuildContext context, String feature) {
-    showAppSnack(context, '$feature is coming soon.');
-  }
 
   Future<void> _rateApp(BuildContext context) async {
     try {
@@ -57,71 +51,24 @@ class SettingsSections extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
+        const _TodaySection(),
         const _AppearanceSection(),
-        InsetGroup(
-          header: 'General',
-          dividerIndent: 56,
-          children: [
-            InsetRow(
-              icon: Icons.notifications_outlined,
-              title: 'Schedules',
-              onTap:
-                  () => Navigator.push(
-                    context,
-                    appRoute(const SchedulesScreen()),
-                  ),
-            ),
-            InsetRow(
-              icon: Icons.wb_sunny_outlined,
-              title: 'Weather',
-              onTap: () async {
-                final weather = await WeatherService().fetchCurrentWeather();
-                if (context.mounted) {
-                  showWeatherDetailSheet(context, weather: weather);
-                }
-              },
-            ),
-            InsetRow(
-              icon: Icons.language,
-              title: 'Language',
-              value: 'English',
-              onTap: () => _showComingSoon(context, 'More languages'),
-            ),
-            InsetRow(
-              icon: Icons.workspace_premium_outlined,
-              title: 'Manage Subscription',
-              value: 'Free plan',
-              onTap: () => _showComingSoon(context, 'Subscriptions'),
-            ),
-          ],
-        ),
         InsetGroup(
           header: 'Support',
           dividerIndent: 56,
           children: [
             InsetRow(
               icon: Icons.help_outline,
-              title: 'Help & Support',
+              title: 'Help',
               onTap:
                   () => Navigator.push(
                     context,
                     appRoute(
                       const InfoScreen(
-                        title: 'Help & Support',
-                        body: helpText,
+                        title: 'Help',
+                        qaEntries: faqEntries,
                         showContactButton: true,
                       ),
-                    ),
-                  ),
-            ),
-            InsetRow(
-              icon: Icons.quiz_outlined,
-              title: 'FAQ',
-              onTap:
-                  () => Navigator.push(
-                    context,
-                    appRoute(
-                      const InfoScreen(title: 'FAQ', qaEntries: faqEntries),
                     ),
                   ),
             ),
@@ -170,23 +117,66 @@ class SettingsSections extends StatelessWidget {
                     ),
                   ),
             ),
-            InsetRow(
-              title: 'Billing Terms',
-              onTap:
-                  () => Navigator.push(
-                    context,
-                    appRoute(
-                      const InfoScreen(
-                        title: 'Billing Terms',
-                        body: billingTermsText,
-                      ),
-                    ),
-                  ),
-            ),
           ],
         ),
         Gap.sm,
       ],
+    );
+  }
+}
+
+/// The daily reminder, and what shows at the top of Today.
+class _TodaySection extends StatelessWidget {
+  const _TodaySection();
+
+  Future<void> _pickTime(BuildContext context, TimeOfDay current) async {
+    final picked = await showTimePicker(context: context, initialTime: current);
+    if (picked != null) {
+      await NotificationPreferences.instance.setReminderTime(picked);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reminders = NotificationPreferences.instance;
+    final weather = WeatherPreferences.instance;
+
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        reminders.enabled,
+        reminders.reminderTime,
+        weather.enabled,
+      ]),
+      builder: (context, _) {
+        final time = reminders.reminderTime.value;
+        return InsetGroup(
+          header: 'Reminders and weather',
+          dividerIndent: 56,
+          children: [
+            InsetSwitchRow(
+              icon: Icons.notifications_outlined,
+              title: 'Care reminder',
+              subtitle: 'Once a day, only when something is due',
+              value: reminders.enabled.value,
+              onChanged: reminders.setEnabled,
+            ),
+            if (reminders.enabled.value)
+              InsetRow(
+                icon: Icons.schedule_outlined,
+                title: 'Remind me at',
+                value: time.format(context),
+                onTap: () => _pickTime(context, time),
+              ),
+            InsetSwitchRow(
+              icon: Icons.wb_sunny_outlined,
+              title: 'Local weather',
+              subtitle: 'Shown at the top of Today',
+              value: weather.enabled.value,
+              onChanged: weather.setEnabled,
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -232,8 +222,7 @@ class _AppearanceSection extends StatelessWidget {
                     labels: const ['System', 'Light', 'Dark'],
                     selected: modes.indexOf(mode),
                     onChanged:
-                        (i) =>
-                            ThemeController.instance.setThemeMode(modes[i]),
+                        (i) => ThemeController.instance.setThemeMode(modes[i]),
                   );
                 },
               ),
@@ -328,11 +317,7 @@ class _PaletteSwatch extends StatelessWidget {
             child:
                 selected
                     ? Center(
-                      child: Icon(
-                        Icons.check_rounded,
-                        size: 18,
-                        color: p.fern,
-                      ),
+                      child: Icon(Icons.check_rounded, size: 18, color: p.fern),
                     )
                     : null,
           ),

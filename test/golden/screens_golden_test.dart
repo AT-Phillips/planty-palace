@@ -2,221 +2,206 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:planty_palace/screens/account_screen.dart';
-import 'package:planty_palace/screens/add_edit_plant_screen.dart';
+import 'package:planty_palace/models/plant.dart';
+import 'package:planty_palace/screens/edit_profile_screen.dart';
 import 'package:planty_palace/screens/main_shell.dart';
-import 'package:planty_palace/screens/propagations_screen.dart';
-import 'package:planty_palace/screens/species_detail_screen.dart';
-import 'package:planty_palace/services/perenual_service.dart';
-import 'package:planty_palace/screens/care_screen.dart';
-import 'package:planty_palace/screens/discover_screen.dart';
-import 'package:planty_palace/screens/guides_screen.dart';
-import 'package:planty_palace/screens/plant_detail_screen.dart';
-import 'package:planty_palace/screens/my_plants_screen.dart';
-import 'package:planty_palace/screens/spaces_screen.dart';
-import 'package:planty_palace/styles/app_theme.dart';
+import 'package:planty_palace/screens/onboarding_screen.dart';
+import 'package:planty_palace/widgets/primitives.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_repositories.dart';
+import '../support/pump.dart';
 
 /// Renders each main screen at phone size and writes a PNG, so the design can
 /// actually be *looked at* rather than only reasoned about from code.
 ///
-///     flutter test --tags golden --update-goldens
+///     flutter test test/golden --run-skipped --update-goldens
 ///
-/// Tagged, and excluded from the default run by dart_test.yaml, because
-/// several of these screens are legitimately nondeterministic: plant detail
-/// prints the current clock time in its care history, and Find picks a random
-/// plant fact on every build. Asserting those pixel-for-pixel would mean a
-/// suite that fails for reasons unrelated to any change - so their value here
-/// is the rendered artefact for review, not a regression gate. The behaviour
-/// suite is what guards against regressions.
+/// Tagged, and excluded from the default run by dart_test.yaml: the PNGs show
+/// today's date in places, so they are for review, not a regression gate.
+/// Every screen is reached by tapping through the real app, tab bar and all.
 void main() {
-  setUpAll(() {
-    // Google Fonts would try to fetch over the network here; without this it
-    // logs a failure per style and falls back anyway.
+  setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
+    // Without this every icon is drawn as an empty box.
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await (FontLoader('MaterialIcons')
+      ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
   });
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     installFakeRepositories();
   });
-
   tearDown(clearFakeRepositories);
 
-  Future<void> renderScreen(
-    WidgetTester tester,
-    Widget screen,
-    String name, {
-    Brightness brightness = Brightness.light,
-  }) async {
-    tester.view.physicalSize = const Size(1170, 2532); // iPhone 14 Pro
-    tester.view.devicePixelRatio = 3.0;
-    addTearDown(tester.view.reset);
+  Future<void> shoot(WidgetTester tester, String name) => expectLater(
+    find.byType(MaterialApp),
+    matchesGoldenFile('images/$name.png'),
+  );
 
-    await tester.pumpWidget(
-      MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme:
-            brightness == Brightness.dark
-                ? AppTheme.darkTheme()
-                : AppTheme.lightTheme(),
-        home: screen,
-      ),
-    );
-    // Deliberately not pumpAndSettle: the overdue pulse and the loading
-    // shimmer repeat forever, so settling never completes. Pumping a fixed
-    // span instead lands past the entrance and progress animations while the
-    // repeating ones sit at a consistent point in their cycle.
-    await tester.pump();
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(const Duration(milliseconds: 250));
-    }
-
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('images/$name.png'),
-    );
+  Future<void> tap(WidgetTester tester, Finder finder) async {
+    await tester.ensureVisible(finder.first);
+    await advance(tester);
+    await tester.tap(finder.first);
+    await advance(tester);
   }
 
-  testWidgets('Spaces hub - light', (tester) async {
-    await renderScreen(tester, const SpacesScreen(), 'spaces_light');
-  });
+  /// Opens the app, does [steps], and renders where that ends up.
+  void screen(
+    String name,
+    Future<void> Function(WidgetTester tester) steps, {
+    Brightness brightness = Brightness.light,
+    double textScale = 1,
+    Size size = const Size(390, 844),
+    void Function()? before,
+  }) {
+    testWidgets(name, (tester) async {
+      before?.call();
+      await pumpScreen(
+        tester,
+        const MainShell(),
+        brightness: brightness,
+        textScale: textScale,
+        size: size,
+      );
+      await steps(tester);
+      await shoot(tester, name);
+    });
+  }
 
-  testWidgets('Spaces hub - dark', (tester) async {
-    await renderScreen(
-      tester,
-      const SpacesScreen(),
-      'spaces_dark',
-      brightness: Brightness.dark,
-    );
-  });
-
-  testWidgets('Care - light', (tester) async {
-    await renderScreen(tester, const CareScreen(), 'care_light');
-  });
-
-  testWidgets('Care - dark', (tester) async {
-    await renderScreen(
-      tester,
-      const CareScreen(),
-      'care_dark',
-      brightness: Brightness.dark,
-    );
-  });
-
-  testWidgets('My Plants grid - light', (tester) async {
-    await renderScreen(tester, const MyPlantsScreen(), 'my_plants_light');
-  });
-
-  testWidgets('Plant detail - light', (tester) async {
-    await renderScreen(
-      tester,
-      PlantDetailScreen(plant: samplePlants().first),
-      'plant_detail_light',
-    );
-  });
-
-  testWidgets('Guides - light', (tester) async {
-    await renderScreen(tester, const GuidesScreen(), 'guides_light');
-  });
-
-  testWidgets('Account and settings - light', (tester) async {
-    await renderScreen(tester, const AccountScreen(), 'account_light');
-  });
-
-  testWidgets('Care - failed load shows a retryable error', (tester) async {
-    installFakeRepositories(plantRepository: FakePlantRepository.failing());
-    await renderScreen(tester, const CareScreen(), 'care_error');
-  });
-
-  testWidgets('My Plants - empty collection', (tester) async {
-    installFakeRepositories(
-      plantRepository: FakePlantRepository(plants: [], gardens: []),
-    );
-    await renderScreen(tester, const MyPlantsScreen(), 'my_plants_empty');
-  });
-
-  testWidgets('Main shell - nav bar over the hub', (tester) async {
-    await renderScreen(tester, const MainShell(), 'shell_light');
-  });
-
-  testWidgets('Add plant form', (tester) async {
-    await renderScreen(
-      tester,
-      const AddEditPlantScreen(gardenId: 'g1'),
-      'add_plant_light',
-    );
-  });
-
-  testWidgets('Species detail', (tester) async {
-    await renderScreen(
-      tester,
-      SpeciesDetailScreen(
-        species: PerenualSpeciesDetail(
-          scientificName: 'Monstera deliciosa',
-          commonName: 'Swiss Cheese Plant',
-          imageUrl: null,
-          wateringIntervalDays: 7,
-          careInstructions:
-              'Bright indirect light. Let the top few centimetres of soil dry '
-              'out between waterings, then water thoroughly.',
-        ),
-      ),
-      'species_detail_light',
-    );
-  });
-
-  testWidgets('Propagations list', (tester) async {
-    await renderScreen(
-      tester,
-      const PropagationsScreen(),
-      'propagations_light',
-    );
-  });
-
-  testWidgets('Find - explore state', (tester) async {
-    await renderScreen(tester, const DiscoverScreen(), 'discover_light');
-  });
-
-  testWidgets('Care at large accessibility text', (tester) async {
-    tester.view.physicalSize = const Size(1170, 2532);
-    tester.view.devicePixelRatio = 3.0;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme(),
-        home: MediaQuery(
-          data: const MediaQueryData(
-            size: Size(390, 844),
-            devicePixelRatio: 3.0,
-            textScaler: TextScaler.linear(1.8),
-          ),
-          child: const CareScreen(),
-        ),
-      ),
-    );
-    await tester.pump();
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(const Duration(milliseconds: 250));
+  Future<void> nothing(WidgetTester tester) async {}
+  Future<void> Function(WidgetTester) tab(String label) =>
+      (tester) => openTab(tester, label);
+  Future<void> Function(WidgetTester) then(
+    Future<void> Function(WidgetTester) first,
+    List<String> taps,
+  ) => (tester) async {
+    await first(tester);
+    for (final text in taps) {
+      await tap(tester, find.text(text));
     }
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('images/care_large_text.png'),
-    );
+  };
+
+  screen('today', nothing);
+  screen('today_dark', nothing, brightness: Brightness.dark);
+  screen('today_large_text', nothing, textScale: 1.6);
+  screen(
+    'today_caught_up',
+    nothing,
+    before:
+        () => installFakeRepositories(
+          plantRepository: FakePlantRepository(plants: caughtUpPlants()),
+        ),
+  );
+  screen(
+    'today_empty',
+    nothing,
+    before:
+        () => installFakeRepositories(
+          plantRepository: FakePlantRepository(plants: [], gardens: []),
+        ),
+  );
+  screen(
+    'today_error',
+    nothing,
+    before:
+        () => installFakeRepositories(
+          plantRepository: FakePlantRepository.failing(),
+        ),
+  );
+  screen('today_40_plants', nothing, before: () => _forty());
+  screen('today_task', then(nothing, ['Monstera']));
+  screen('today_done', (tester) async {
+    await tap(tester, find.text('Mark all done'));
+  });
+  screen('settings', (tester) => tap(tester, find.byTooltip('Settings')));
+  screen('plants', tab('Plants'));
+  screen('plants_dark', tab('Plants'), brightness: Brightness.dark);
+  screen('plants_large_text', tab('Plants'), textScale: 1.6);
+  screen('plants_40', tab('Plants'), before: () => _forty());
+  screen('spaces', then(tab('Plants'), ['Spaces']));
+  screen('space', then(tab('Plants'), ['Spaces', 'Living Room']));
+  screen('cuttings', then(tab('Plants'), ['Cuttings']));
+  screen('cutting', then(tab('Plants'), ['Cuttings', 'Pothos cutting']));
+  screen('cutting_form', (tester) async {
+    await then(tab('Plants'), ['Cuttings'])(tester);
+    await tap(tester, find.byTooltip('New cutting'));
+  });
+  screen('plant_care', then(tab('Plants'), ['Fiddle Leaf Fig']));
+  screen(
+    'plant_care_dark',
+    then(tab('Plants'), ['Fiddle Leaf Fig']),
+    brightness: Brightness.dark,
+  );
+  screen('plant_journal', then(tab('Plants'), ['Fiddle Leaf Fig', 'Journal']));
+  screen('plant_about', then(tab('Plants'), ['Fiddle Leaf Fig', 'About']));
+  screen('plant_edit', (tester) async {
+    await then(tab('Plants'), ['Fiddle Leaf Fig'])(tester);
+    await tap(tester, find.byTooltip('More'));
+    await tap(tester, find.text('Edit'));
   });
 
-  testWidgets('Spaces hub - all caught up', (tester) async {
-    // Every schedule freshly satisfied, so the panel shows its calm state
-    // rather than the coral "needs care" treatment.
-    installFakeRepositories(
-      plantRepository: FakePlantRepository(plants: caughtUpPlants()),
-    );
-    await renderScreen(tester, const SpacesScreen(), 'spaces_caught_up');
+  screen('add', (tester) => tap(tester, find.byIcon(Icons.add_rounded)));
+  screen('add_search', (tester) async {
+    await tap(tester, find.byIcon(Icons.add_rounded));
+    await tester.enterText(find.byType(TextField).first, 'snake');
+    await advance(tester);
   });
+  screen('add_details', (tester) async {
+    await tap(tester, find.byIcon(Icons.add_rounded));
+    await tap(tester, find.byType(AppRow));
+  });
+
+  screen('diagnose', tab('Diagnose'));
+  screen('diagnose_problem', then(tab('Diagnose'), ['Yellow leaves']));
+
+  screen('explore', tab('Explore'));
+  screen('explore_dark', tab('Explore'), brightness: Brightness.dark);
+  screen('explore_large_text', tab('Explore'), textScale: 1.6);
+  screen('explore_list', then(tab('Explore'), ['Safe for pets']));
+  screen('species', (tester) async {
+    await then(tab('Explore'), ['Safe for pets'])(tester);
+    await tap(tester, find.byType(AppRow).hitTestable());
+  });
+  screen('wishlist', (tester) async {
+    await openTab(tester, 'Explore');
+    await tap(tester, find.byTooltip('Wishlist'));
+  });
+
+  testWidgets('profile', (tester) async {
+    await pumpScreen(tester, const EditProfileScreen());
+    await shoot(tester, 'profile');
+    await tap(tester, find.text('I already have one'));
+    await shoot(tester, 'profile_sign_in');
+  });
+
+  testWidgets('onboarding', (tester) async {
+    await pumpScreen(tester, const OnboardingScreen());
+    await shoot(tester, 'onboarding');
+  });
+
+  // The narrowest iPhone still supported.
+  screen('small_today', nothing, size: const Size(320, 568));
+  screen('small_plants', tab('Plants'), size: const Size(320, 568));
+  screen('small_explore', tab('Explore'), size: const Size(320, 568));
+}
+
+/// A collection the size of a keen plant owner's.
+void _forty() {
+  final base = samplePlants();
+  installFakeRepositories(
+    plantRepository: FakePlantRepository(
+      plants: [
+        for (var i = 0; i < 40; i++)
+          Plant.fromMap({
+            ...base[i % 5].toMap(),
+            'name': '${base[i % 5].name} ${i + 1}',
+          }, id: 'x$i'),
+      ],
+    ),
+  );
 }

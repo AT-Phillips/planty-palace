@@ -179,17 +179,19 @@ class AppTheme {
       // `error` stays a true red, reserved for destructive actions and
       // validation - deliberately NOT the coral used for overdue care, so the
       // two never get confused for each other.
-      error: brightness == Brightness.dark
-          ? const Color(0xFFE5766B)
-          : const Color(0xFFB3261E),
+      error:
+          brightness == Brightness.dark
+              ? const Color(0xFFE5766B)
+              : const Color(0xFFB3261E),
       // The last two generated slots. Left algorithmic they came out as a
       // pink-mauve container that belonged to no part of this palette; the
       // soft coral is the tone the design already uses for "something is
       // wrong here".
       errorContainer: p.coralSoft,
-      onErrorContainer: brightness == Brightness.dark
-          ? const Color(0xFFE5766B)
-          : const Color(0xFFB3261E),
+      onErrorContainer:
+          brightness == Brightness.dark
+              ? const Color(0xFFE5766B)
+              : const Color(0xFFB3261E),
     );
 
     final baseTextTheme = (brightness == Brightness.dark
@@ -221,11 +223,7 @@ class AppTheme {
       textTheme: baseTextTheme,
       // The literal design tokens, reachable anywhere via `context.palette`.
       extensions: <ThemeExtension<dynamic>>[p],
-      dividerTheme: DividerThemeData(
-        color: p.hairline,
-        thickness: 1,
-        space: 1,
-      ),
+      dividerTheme: DividerThemeData(color: p.hairline, thickness: 1, space: 1),
       appBarTheme: AppBarTheme(
         backgroundColor: p.ground,
         foregroundColor: p.ink,
@@ -234,7 +232,7 @@ class AppTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         // Serif display type for every screen title - the one editorial
-        // touch that's shared infrastructure (FrostedAppBar), so every
+        // touch that's shared infrastructure (TopBar), so every
         // screen picks it up without a per-screen change.
         titleTextStyle: GoogleFonts.lora(
           fontSize: 26,

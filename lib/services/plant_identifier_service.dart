@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_storage/firebase_storage.dart';
-import 'package:image_picker/image_picker.dart';
 
 import 'auth_service.dart';
 
@@ -28,74 +27,48 @@ class PlantSuggestion {
   }
 }
 
+/// The day's identifications are used up.
+class IdentifyLimitReached implements Exception {}
+
 /// Identifies a plant from a photo via the `identifyPlant` Cloud Function
 /// (see functions/src/identify.ts), which holds the real PlantNet API key
 /// server-side and enforces a per-user daily cap - rather than calling
 /// PlantNet directly with a key embedded in the client.
 class PlantIdentifierService {
-  final ImagePicker _picker = ImagePicker();
+  PlantIdentifierService.raw();
 
-  File? imageFile;
-  String organ = 'leaf'; // default
+  /// Test seam - see [PlantRepository.testFactory].
+  static PlantIdentifierService Function()? testFactory;
 
-  Future<void> pickImageFromCamera() async {
-    final pickedFile = await _picker.pickImage(source: ImageSource.camera);
-    if (pickedFile != null) {
-      imageFile = File(pickedFile.path);
-    }
-  }
+  factory PlantIdentifierService() =>
+      testFactory?.call() ?? PlantIdentifierService.raw();
 
-  Future<void> pickImageFromGallery() async {
-    final pickedFile = await _picker.pickImage(source: ImageSource.gallery);
-    if (pickedFile != null) {
-      imageFile = File(pickedFile.path);
-    }
-  }
-
-  /// Discards the currently picked image, deleting it from disk if it exists.
-  Future<void> clearImage() async {
-    final file = imageFile;
-    imageFile = null;
-    if (file != null && await file.exists()) {
-      await file.delete();
-    }
-  }
-
-  Future<List<PlantSuggestion>> identifyPlant() async {
-    final file = imageFile;
-    if (file == null) return [];
-
+  Future<List<PlantSuggestion>> identify(File photo) async {
     final uid = AuthService.instance.currentUser?.uid;
     if (uid == null) {
-      throw Exception(
-        'No signed-in user - sign-in must complete before identifying a plant.',
-      );
+      throw StateError('Sign-in must complete before identifying a plant.');
     }
 
-    final tempPath =
+    final path =
         'identify_temp/$uid/${DateTime.now().millisecondsSinceEpoch}.jpg';
-    final ref = FirebaseStorage.instance.ref(tempPath);
-    await ref.putFile(file);
+    await FirebaseStorage.instance
+        .ref(path)
+        .putFile(photo)
+        .timeout(const Duration(seconds: 40));
 
     try {
       final result = await FirebaseFunctions.instance
           .httpsCallable('identifyPlant')
-          .call({'imagePath': tempPath, 'organ': organ});
-      final data = result.data as List;
-      return data
-          .map(
-            (entry) =>
-                PlantSuggestion.fromMap(Map<String, dynamic>.from(entry)),
-          )
-          .toList();
+          // "auto" has PlantNet work out for itself whether it's looking at a
+          // leaf, a flower, fruit or bark.
+          .call({'imagePath': path, 'organ': 'auto'});
+      return [
+        for (final entry in result.data as List)
+          PlantSuggestion.fromMap(Map<String, dynamic>.from(entry)),
+      ];
     } on FirebaseFunctionsException catch (e) {
-      if (e.code == 'resource-exhausted') {
-        throw Exception(
-          e.message ??
-              'Daily identification limit reached. Try again tomorrow.',
-        );
-      }
-      throw Exception(e.message ?? 'Failed to identify plant.');
+      if (e.code == 'resource-exhausted') throw IdentifyLimitReached();
+      rethrow;
     }
   }
 }

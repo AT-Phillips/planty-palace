@@ -25,11 +25,6 @@ class PlantThumbnail extends StatefulWidget {
 
   final BorderRadius borderRadius;
 
-  /// When set, the thumbnail is wrapped in a [Hero] with this tag so the
-  /// photo animates smoothly between a list and the plant's detail screen.
-  /// The source and destination must use the same tag.
-  final Object? heroTag;
-
   const PlantThumbnail({
     super.key,
     required this.plant,
@@ -37,7 +32,6 @@ class PlantThumbnail extends StatefulWidget {
     this.width,
     this.height,
     this.borderRadius = const BorderRadius.all(Radius.circular(12)),
-    this.heroTag,
   });
 
   @override
@@ -51,6 +45,16 @@ class _PlantThumbnailState extends State<PlantThumbnail> {
   void initState() {
     super.initState();
     _resolvedFile = _resolve();
+  }
+
+  @override
+  void didUpdateWidget(PlantThumbnail old) {
+    super.didUpdateWidget(old);
+    if (old.plant.id != widget.plant.id ||
+        old.plant.imagePath != widget.plant.imagePath ||
+        old.plant.photoUrl != widget.plant.photoUrl) {
+      _resolvedFile = _resolve();
+    }
   }
 
   Future<File?> _resolve() async {
@@ -77,7 +81,7 @@ class _PlantThumbnailState extends State<PlantThumbnail> {
     final w = widget.width ?? widget.size;
     final h = widget.height ?? widget.size;
 
-    final content = ClipRRect(
+    return ClipRRect(
       borderRadius: widget.borderRadius,
       child: SizedBox(
         width: w,
@@ -139,11 +143,6 @@ class _PlantThumbnailState extends State<PlantThumbnail> {
         ),
       ),
     );
-
-    if (widget.heroTag != null) {
-      return Hero(tag: widget.heroTag!, child: content);
-    }
-    return content;
   }
 
   /// A stable per-plant seed so each plant keeps the same placeholder gradient
