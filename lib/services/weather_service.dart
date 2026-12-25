@@ -44,7 +44,12 @@ class WeatherService {
       await AuthService.instance.ensureSignedIn();
       final result = await FirebaseFunctions.instance
           .httpsCallable('fetchWeather')
-          .call({'lat': coordinates.$1, 'lon': coordinates.$2});
+          // Rounded here, to about 10 km, so the exact place never leaves the
+          // phone. The weather is the same either way.
+          .call({
+            'lat': _coarse(coordinates.$1),
+            'lon': _coarse(coordinates.$2),
+          });
       return WeatherInfo.fromMap(Map<String, dynamic>.from(result.data as Map));
     } catch (_) {
       return null;
@@ -127,3 +132,5 @@ class WeatherStore {
     _inFlight = null;
   }
 }
+
+double _coarse(double degrees) => (degrees * 10).round() / 10;

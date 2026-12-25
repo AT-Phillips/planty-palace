@@ -20,7 +20,7 @@ What we collect:
 - Plant and care data you enter (names, species, watering and other care schedules, notes).
 - A name and profile picture, only if you add them.
 - Your email address, only if you choose to create an account with an email and password. Anonymous use requires no email.
-- Your location, only if you allow it or choose a city, used solely to show local weather. It is rounded to a square about 10 km across before we look up the weather, and we don't keep a record of where you are.
+- Your location, only if you allow it or choose a city, used solely to show local weather. Your phone rounds it to a square about 10 km across before sending it, so we never learn exactly where you are.
 
 How it's used:
 - Your plant and account data is stored securely via Firebase (Google Cloud) and used only to sync your data across your own devices.

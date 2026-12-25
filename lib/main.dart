@@ -28,6 +28,15 @@ import 'utils/system_bars.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Phones stay upright; tablets turn. On iPhones Info.plist says the same.
+  final view = WidgetsBinding.instance.platformDispatcher.views.first;
+  if (Platform.isAndroid &&
+      view.display.size.shortestSide / view.display.devicePixelRatio < 600) {
+    unawaited(
+      SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
+    );
+  }
+
   // Lora and Inter ship as assets (see pubspec), so there is never a reason
   // to fetch a face at runtime. Turning fetching off makes that guarantee
   // explicit: if a weight were ever missing from the bundle it fails loudly
