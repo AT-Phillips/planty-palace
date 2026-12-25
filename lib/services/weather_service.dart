@@ -35,9 +35,9 @@ class WeatherInfo {
 /// returns null and the caller just hides the weather card, never shows an
 /// error.
 class WeatherService {
-  Future<WeatherInfo?> fetchCurrentWeather() async {
+  Future<WeatherInfo?> fetchCurrentWeather({bool ask = false}) async {
     try {
-      final coordinates = await _resolveCoordinates();
+      final coordinates = await _resolveCoordinates(ask: ask);
       if (coordinates == null) return null;
 
       final result = await FirebaseFunctions.instance
@@ -49,7 +49,7 @@ class WeatherService {
     }
   }
 
-  Future<(double, double)?> _resolveCoordinates() async {
+  Future<(double, double)?> _resolveCoordinates({required bool ask}) async {
     final prefs = LocationPreferences.instance;
     if (!prefs.useGps.value) {
       final lat = prefs.manualLat.value;
@@ -57,18 +57,18 @@ class WeatherService {
       if (lat != null && lon != null) return (lat, lon);
     }
 
-    final position = await _getCurrentPosition();
+    final position = await _getCurrentPosition(ask: ask);
     if (position == null) return null;
     return (position.latitude, position.longitude);
   }
 
-  Future<Position?> _getCurrentPosition() async {
+  Future<Position?> _getCurrentPosition({required bool ask}) async {
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) return null;
 
       var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
+      if (permission == LocationPermission.denied && ask) {
         permission = await Geolocator.requestPermission();
       }
       if (permission == LocationPermission.denied ||
@@ -112,11 +112,13 @@ class WeatherStore {
     return _inFlight ??= _fetch();
   }
 
-  Future<void> refresh() => _inFlight = _fetch();
+  /// [ask] lets the phone ask for the location, which should only happen
+  /// when someone has asked for the weather.
+  Future<void> refresh({bool ask = false}) => _inFlight = _fetch(ask: ask);
 
-  Future<void> _fetch() async {
+  Future<void> _fetch({bool ask = false}) async {
     loading.value = true;
-    final result = await _service.fetchCurrentWeather();
+    final result = await _service.fetchCurrentWeather(ask: ask);
     weather.value = result;
     loading.value = false;
     _loaded = true;

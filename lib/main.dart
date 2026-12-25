@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -15,13 +16,14 @@ import 'services/location_preferences.dart';
 import 'services/notification_preferences.dart';
 import 'services/notification_service.dart';
 import 'services/onboarding_preferences.dart';
+import 'services/species_library.dart';
 import 'services/theme_controller.dart';
 import 'services/unit_preferences.dart';
 import 'services/weather_preferences.dart';
 import 'styles/app_theme.dart';
 import 'utils/app_scroll_behavior.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Lora and Inter ship as assets (see pubspec), so there is never a reason
@@ -59,14 +61,17 @@ void main() async {
       debugPrint('App Check activation failed, continuing without it: $e');
     }
 
-    try {
-      await AuthService.instance.ensureSignedIn();
-    } catch (e) {
-      debugPrint('Sign-in failed, continuing without it: $e');
-    }
+    // Not waited for: with no signal it would hold up the first screen, which
+    // asks again when it loads.
+    unawaited(
+      AuthService.instance.ensureSignedIn().catchError(
+        (Object e) => debugPrint('Sign-in failed, continuing without it: $e'),
+      ),
+    );
   }
 
   await NotificationService().initialize();
+  await SpeciesLibrary.load();
   await ThemeController.instance.load();
   await NotificationPreferences.instance.load();
   await WeatherPreferences.instance.load();

@@ -8,6 +8,7 @@ import '../styles/app_theme.dart';
 import 'app_bottom_sheet.dart';
 import 'inset_group.dart';
 import 'primitives.dart';
+import '../styles/thicket_icons.dart';
 
 /// Maps an OpenWeatherMap icon code (e.g. "10d") to a Material icon. Shared by
 /// the compact WeatherCard and the detail sheet so they stay in sync.
@@ -17,14 +18,14 @@ IconData weatherIconData(String owmIconCode) {
   final isNight = owmIconCode.endsWith('n');
   switch (code) {
     case '01':
-      return isNight ? Icons.nightlight_outlined : Icons.wb_sunny_outlined;
+      return isNight ? ThicketIcons.moon : ThicketIcons.sun;
     case '02':
     case '03':
     case '04':
       return Icons.cloud_outlined;
     case '09':
     case '10':
-      return Icons.water_drop_outlined;
+      return ThicketIcons.water;
     case '11':
       return Icons.thunderstorm_outlined;
     case '13':
@@ -37,20 +38,11 @@ IconData weatherIconData(String owmIconCode) {
 }
 
 /// Local weather in a bottom sheet: current conditions, location and units.
-Future<void> showWeatherDetailSheet(
-  BuildContext context, {
-  WeatherInfo? weather,
-}) {
-  return showAppSheet<void>(
-    context,
-    builder: (context) => _WeatherDetailSheet(weather: weather),
-  );
-}
+Future<void> showWeatherDetailSheet(BuildContext context) =>
+    showAppSheet<void>(context, builder: (_) => const _WeatherDetailSheet());
 
 class _WeatherDetailSheet extends StatefulWidget {
-  final WeatherInfo? weather;
-
-  const _WeatherDetailSheet({this.weather});
+  const _WeatherDetailSheet();
 
   @override
   State<_WeatherDetailSheet> createState() => _WeatherDetailSheetState();
@@ -62,6 +54,18 @@ class _WeatherDetailSheetState extends State<_WeatherDetailSheet> {
   List<GeocodingResult> _results = [];
   bool _searching = false;
   bool _searched = false;
+
+  /// Asked for a location and still have no weather to show for it.
+  bool _failed = false;
+
+  WeatherStore get _store => WeatherStore.instance;
+
+  /// Shows the weather for the location just chosen.
+  Future<void> _refresh() async {
+    setState(() => _failed = false);
+    await _store.refresh(ask: true);
+    if (mounted) setState(() => _failed = _store.weather.value == null);
+  }
 
   @override
   void dispose() {
@@ -95,10 +99,12 @@ class _WeatherDetailSheetState extends State<_WeatherDetailSheet> {
       _searched = false;
       _cityController.clear();
     });
+    await _refresh();
   }
 
   Future<void> _useDeviceLocation() async {
     await LocationPreferences.instance.useDeviceLocation();
+    if (mounted) await _refresh();
   }
 
   String _locationLabel() {
@@ -110,7 +116,7 @@ class _WeatherDetailSheetState extends State<_WeatherDetailSheet> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final weather = widget.weather;
+    final weather = _store.weather.value;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Padding(
@@ -222,8 +228,12 @@ class _WeatherDetailSheetState extends State<_WeatherDetailSheet> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          "Weather isn't available yet. Set a location below to see "
-                          'local conditions for your plants.',
+                          _failed
+                              ? "Couldn't get the weather there. If location "
+                                  'is turned off for Thicket, search for your '
+                                  'city instead.'
+                              : 'Choose where your plants are to see the '
+                                  'weather there.',
                           style: TextStyle(color: scheme.onSurfaceVariant),
                         ),
                       ),
@@ -263,7 +273,7 @@ class _WeatherDetailSheetState extends State<_WeatherDetailSheet> {
                   const SizedBox(width: 8),
                   IconButton.filled(
                     onPressed: _searching ? null : _searchCity,
-                    icon: const Icon(Icons.search),
+                    icon: const Icon(ThicketIcons.explore),
                   ),
                 ],
               ),

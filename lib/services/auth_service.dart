@@ -62,11 +62,15 @@ class AuthService {
   /// Signs in anonymously if no user is currently signed in. Call once on
   /// app start. No-ops on platforms where Firebase isn't configured.
   Future<void> ensureSignedIn() async {
-    if (!isAvailable) return;
-    if (FirebaseAuth.instance.currentUser == null) {
-      await FirebaseAuth.instance.signInAnonymously();
-    }
+    if (!isAvailable || FirebaseAuth.instance.currentUser != null) return;
+    // Startup and the first load both ask. Asking twice at once would make two
+    // guests, and leave one's plants behind.
+    await (_signingIn ??= FirebaseAuth.instance
+        .signInAnonymously()
+        .whenComplete(() => _signingIn = null));
   }
+
+  Future<UserCredential>? _signingIn;
 
   /// Links the current anonymous account to an email/password credential,
   /// preserving the same user ID (and therefore, once data sync is wired up,
