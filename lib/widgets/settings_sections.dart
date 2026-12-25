@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -8,6 +9,7 @@ import '../content/legal_content.dart';
 import '../screens/info_screen.dart';
 import '../screens/photo_credits_screen.dart';
 import '../services/notification_preferences.dart';
+import '../services/notification_service.dart';
 import '../services/theme_controller.dart';
 import '../services/weather_preferences.dart';
 import '../styles/app_theme.dart';
@@ -137,8 +139,39 @@ class SettingsSections extends StatelessWidget {
 }
 
 /// The daily reminder, and what shows at the top of Today.
-class _TodaySection extends StatelessWidget {
+class _TodaySection extends StatefulWidget {
   const _TodaySection();
+
+  @override
+  State<_TodaySection> createState() => _TodaySectionState();
+}
+
+class _TodaySectionState extends State<_TodaySection> {
+  /// Checked again on the way back from the phone's settings.
+  late final AppLifecycleListener _lifecycle;
+  bool _blocked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _check);
+    NotificationPreferences.instance.enabled.addListener(_check);
+    _check();
+  }
+
+  @override
+  void dispose() {
+    NotificationPreferences.instance.enabled.removeListener(_check);
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _check() async {
+    final blocked = await NotificationService().isBlocked();
+    if (!mounted || blocked == _blocked) return;
+    setState(() => _blocked = blocked);
+    if (!blocked) await NotificationService().refresh();
+  }
 
   Future<void> _pickTime(BuildContext context, TimeOfDay current) async {
     final picked = await pickTime(
@@ -175,6 +208,15 @@ class _TodaySection extends StatelessWidget {
               value: reminders.enabled.value,
               onChanged: reminders.setEnabled,
             ),
+            if (reminders.enabled.value && _blocked)
+              InsetRow(
+                icon: ThicketIcons.bell,
+                iconColor: context.palette.coral,
+                title: "Blocked in your phone's settings",
+                titleColor: context.palette.coral,
+                value: 'Fix',
+                onTap: Geolocator.openAppSettings,
+              ),
             if (reminders.enabled.value)
               InsetRow(
                 icon: ThicketIcons.clock,

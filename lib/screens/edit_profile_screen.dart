@@ -260,10 +260,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     // account) re-enter the password.
     final confirmed = await showAppConfirm(
       context,
-      title: 'Delete account?',
+      title: isEmailAccount ? 'Delete account?' : 'Delete everything?',
       message:
-          'This permanently deletes every space, plant, cutting and '
-          'photo tied to this account. It cannot be undone.',
+          'This permanently deletes every space, plant, cutting and photo '
+          '${isEmailAccount ? 'tied to this account' : 'you have added'}. '
+          'It cannot be undone.',
       confirmLabel: 'Delete everything',
       destructive: true,
     );
@@ -574,9 +575,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
-  Widget _accountManagementSection() {
-    final scheme = Theme.of(context).colorScheme;
+  Widget _deleteRow(String title) {
+    final red = Theme.of(context).colorScheme.error;
+    return InsetGroup(
+      margin: EdgeInsets.zero,
+      children: [
+        InsetRow(
+          icon: ThicketIcons.trash,
+          iconColor: red,
+          title: title,
+          titleColor: red,
+          showChevron: false,
+          onTap: _isSubmitting ? null : _deleteAccount,
+        ),
+      ],
+    );
+  }
 
+  Widget _accountManagementSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -600,19 +616,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ],
         ),
         Gap.md,
-        InsetGroup(
-          margin: EdgeInsets.zero,
-          children: [
-            InsetRow(
-              icon: ThicketIcons.trash,
-              iconColor: scheme.error,
-              title: 'Delete account',
-              titleColor: scheme.error,
-              showChevron: false,
-              onTap: _isSubmitting ? null : _deleteAccount,
-            ),
-          ],
-        ),
+        _deleteRow('Delete account'),
         if (_error != null) ...[Gap.md, _ErrorLine(message: _error!)],
       ],
     );
@@ -637,6 +641,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           _nameSection(),
           Gap.lg,
           if (isAnonymous) _anonymousSection() else _accountManagementSection(),
+          if (isAnonymous && !_signingIn) ...[
+            const SizedBox(height: 28),
+            _deleteRow('Delete all my data'),
+          ],
         ],
       ),
     );

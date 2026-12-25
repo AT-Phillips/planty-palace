@@ -177,6 +177,30 @@ class NotificationService {
     }
   }
 
+  /// Whether the phone is holding reminders back. False until the app has
+  /// asked, since before that there is nothing to complain about.
+  Future<bool> isBlocked() async {
+    if (Platform.isWindows || !_initialized || !_askedPermission) return false;
+    try {
+      final android =
+          await _plugin
+              .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin
+              >()
+              ?.areNotificationsEnabled();
+      final ios =
+          await _plugin
+              .resolvePlatformSpecificImplementation<
+                IOSFlutterLocalNotificationsPlugin
+              >()
+              ?.checkPermissions();
+      return !(android ?? ios?.isEnabled ?? true);
+    } catch (e) {
+      debugPrint('Could not check whether notifications are allowed: $e');
+      return false;
+    }
+  }
+
   Future<void> _requestPermission() async {
     if (_askedPermission) return;
     _askedPermission = true;
