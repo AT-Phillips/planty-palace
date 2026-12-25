@@ -156,6 +156,7 @@ class _SpeciesDetailScreenState extends State<SpeciesDetailScreen> {
           Gap.lg,
           const SectionHeader('About'),
           SpeciesFacts(
+            species: _species.scientificName,
             description: detail.description,
             family: detail.family,
             origin: detail.origin,

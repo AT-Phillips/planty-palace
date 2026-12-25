@@ -540,6 +540,7 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
       Text(plant.species, style: AppTheme.speciesStyle(context, size: 17)),
       Gap.md,
       SpeciesFacts(
+        species: plant.species,
         description: plant.speciesDescription ?? _library?.description,
         family: plant.speciesFamily ?? _library?.family,
         origin: plant.speciesOrigin ?? _library?.origin,

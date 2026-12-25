@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../styles/app_theme.dart';
+import 'pet_warning.dart';
 import 'primitives.dart';
 
 /// Reference facts about a species: a pet warning, a description, then rows.
 class SpeciesFacts extends StatelessWidget {
+  final String species;
   final String? description;
   final String? family;
   final String? origin;
@@ -13,6 +15,7 @@ class SpeciesFacts extends StatelessWidget {
 
   const SpeciesFacts({
     super.key,
+    required this.species,
     this.description,
     this.family,
     this.origin,
@@ -31,7 +34,10 @@ class SpeciesFacts extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final rows = <(String, String, bool)>[
-      ('Pets', _safety(toxicToPets), toxicToPets == true),
+      if (isDeadlyToCats(species))
+        ('Pets', 'Deadly to cats', true)
+      else
+        ('Pets', _safety(toxicToPets), toxicToPets == true),
       if (toxicToHumans != null)
         ('People', _safety(toxicToHumans), toxicToHumans == true),
       if (family != null) ('Family', family!, false),
@@ -48,6 +54,12 @@ class SpeciesFacts extends StatelessWidget {
           ),
           Gap.md,
         ],
+        PetWarning(
+          species: species,
+          toxic: toxicToPets,
+          deadlyOnly: true,
+          padding: const EdgeInsets.only(bottom: 14),
+        ),
         RowCard(
           dividerIndent: 16,
           children: [

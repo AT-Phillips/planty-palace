@@ -19,6 +19,7 @@ import '../widgets/top_bar.dart';
 import '../widgets/inset_group.dart';
 import '../widgets/interval_picker.dart';
 import '../widgets/photo_field.dart';
+import '../widgets/pet_warning.dart';
 import '../widgets/photo_picker.dart';
 import '../widgets/plant_thumbnail.dart';
 import '../widgets/primitives.dart';
@@ -491,6 +492,11 @@ class _PlantFormScreenState extends State<PlantFormScreen> {
                 onTap: _pickSpace,
               ),
             ],
+          ),
+          PetWarning(
+            species: _species,
+            toxic: _facts?.poisonousToPets,
+            padding: const EdgeInsets.fromLTRB(Gap.screen, 0, Gap.screen, 18),
           ),
           InsetGroup(
             header: 'Care schedule',

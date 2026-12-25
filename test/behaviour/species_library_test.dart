@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:planty_palace/widgets/pet_warning.dart';
 import 'package:planty_palace/services/perenual_service.dart';
 import 'package:planty_palace/services/species_library.dart';
 
@@ -87,6 +88,20 @@ void main() {
         isFalse,
         reason: plant.scientificName,
       );
+    }
+  });
+
+  test('lilies that can kill a cat are called out, and lookalikes are not', () {
+    for (final deadly in [
+      'Lilium longiflorum',
+      'Lilium candidum',
+      'Hemerocallis fulva',
+    ]) {
+      expect(isDeadlyToCats(deadly), isTrue, reason: deadly);
+    }
+    // Peace lily, calla lily: a sore mouth, not kidney failure.
+    for (final other in ['Spathiphyllum wallisii', 'Zantedeschia aethiopica']) {
+      expect(isDeadlyToCats(other), isFalse, reason: other);
     }
   });
 }
