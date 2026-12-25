@@ -1,8 +1,9 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions";
-import { getFirestore } from "firebase-admin/firestore";
+import { Firestore, getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
-import { PLANTNET, requireUser, spend } from "./guard";
+import { Allowance, PLANT_ID, PLANTNET, requireUser, spend, UsedUp } from "./guard";
+import { askPlantId, plantIdApiKey } from "./plantid";
 import { plantNetApiKey } from "./secrets";
 
 export interface PlantSuggestion {
@@ -34,8 +35,53 @@ export function isOwnTempUpload(path: unknown, uid: string): path is string {
   return typeof path === "string" && path.startsWith(`identify_temp/${uid}/`);
 }
 
+async function askPlantNet(photo: Buffer, organ: string, key: string): Promise<PlantSuggestion[]> {
+  const form = new FormData();
+  form.append("organs", organ);
+  form.append("images", new Blob([photo]), "photo.jpg");
+
+  const uri = `https://my-api.plantnet.org/v2/identify/all?api-key=${key}`;
+  const response = await fetch(uri, { method: "POST", body: form });
+  if (!response.ok) {
+    // Surface PlantNet's actual error body (e.g. an invalid-key message)
+    // - never the URI, which contains the key itself.
+    const body = await response.text().catch(() => "");
+    logger.error("identifyPlant failed", { status: response.status, body });
+    if (response.status === 429) throw new UsedUp(true);
+    // PlantNet's way of saying it saw no plant it knows.
+    if (response.status === 404) return [];
+    throw new HttpsError("unavailable", `PlantNet returned ${response.status}`);
+  }
+
+  return parseIdentifyResults((await response.json()) as Record<string, unknown>);
+}
+
+/** PlantNet, or the backup once PlantNet has nothing left for anyone. A person
+ * who has used their own share doesn't get the backup, and without a
+ * [backupKey] nobody does. */
+export async function identifyPhoto(
+  db: Firestore,
+  uid: string,
+  load: () => Promise<Buffer>,
+  organ: string,
+  plantNetKey: string,
+  backupKey: string | null,
+  backup: Allowance = PLANT_ID
+): Promise<PlantSuggestion[]> {
+  try {
+    await spend(db, uid, PLANTNET);
+    return await askPlantNet(await load(), organ, plantNetKey);
+  } catch (e) {
+    if (!(e instanceof UsedUp) || !e.forEveryone || !backupKey) throw e;
+    await spend(db, uid, backup);
+    const answer = await askPlantId(await load(), backupKey);
+    if (!answer) throw e;
+    return answer;
+  }
+}
+
 export const identifyPlant = onCall(
-  { secrets: [plantNetApiKey], timeoutSeconds: 60 },
+  { secrets: plantIdApiKey ? [plantNetApiKey, plantIdApiKey] : [plantNetApiKey], timeoutSeconds: 60 },
   async (request) => {
     const uid = requireUser(request);
 
@@ -48,30 +94,14 @@ export const identifyPlant = onCall(
 
     const file = getStorage().bucket().file(imagePath);
     try {
-      await spend(getFirestore(), uid, PLANTNET);
-
-      const [buffer] = await file.download();
-
-      const form = new FormData();
-      form.append("organs", organ);
-      form.append("images", new Blob([buffer]), "photo.jpg");
-
-      const uri = `https://my-api.plantnet.org/v2/identify/all?api-key=${plantNetApiKey.value()}`;
-      const response = await fetch(uri, { method: "POST", body: form });
-      if (!response.ok) {
-        // Surface PlantNet's actual error body (e.g. an invalid-key message)
-        // - never the URI, which contains the key itself.
-        const body = await response.text().catch(() => "");
-        logger.error("identifyPlant failed", { status: response.status, body });
-        if (response.status === 429) {
-          throw new HttpsError("resource-exhausted", "Daily limit reached. Try again tomorrow.");
-        }
-        // PlantNet's way of saying it saw no plant it knows.
-        if (response.status === 404) return [];
-        throw new HttpsError("unavailable", `PlantNet returned ${response.status}`);
-      }
-
-      return parseIdentifyResults((await response.json()) as Record<string, unknown>);
+      return await identifyPhoto(
+        getFirestore(),
+        uid,
+        async () => (await file.download())[0],
+        organ,
+        plantNetApiKey.value(),
+        plantIdApiKey?.value() ?? null
+      );
     } finally {
       // Always clean up the temp upload, even if the rate limit rejected
       // this request before ever calling PlantNet.
