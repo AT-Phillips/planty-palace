@@ -95,6 +95,7 @@ Future<String?> showAppPrompt(
   String confirmLabel = 'Save',
   int maxLines = 1,
   bool obscureText = false,
+  bool destructive = false,
 }) async {
   final result = await showDialog<String>(
     context: context,
@@ -106,6 +107,7 @@ Future<String?> showAppPrompt(
           confirmLabel: confirmLabel,
           maxLines: maxLines,
           obscureText: obscureText,
+          destructive: destructive,
         ),
   );
   return result == null || result.isEmpty ? null : result;
@@ -120,6 +122,7 @@ class _PromptDialog extends StatefulWidget {
   final String confirmLabel;
   final int maxLines;
   final bool obscureText;
+  final bool destructive;
 
   const _PromptDialog({
     required this.title,
@@ -128,6 +131,7 @@ class _PromptDialog extends StatefulWidget {
     required this.confirmLabel,
     required this.maxLines,
     required this.obscureText,
+    required this.destructive,
   });
 
   @override
@@ -151,6 +155,7 @@ class _PromptDialogState extends State<_PromptDialog> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final scheme = Theme.of(context).colorScheme;
     final single = widget.maxLines == 1;
 
     return Dialog(
@@ -191,8 +196,8 @@ class _PromptDialogState extends State<_PromptDialog> {
             const SizedBox(height: 20),
             _DialogButton(
               label: widget.confirmLabel,
-              background: p.fern,
-              foreground: p.onAccent,
+              background: widget.destructive ? scheme.error : p.fern,
+              foreground: widget.destructive ? scheme.onError : p.onAccent,
               onTap: _submit,
             ),
             const SizedBox(height: 6),

@@ -32,7 +32,7 @@ class SpaceScreen extends StatelessWidget {
     } catch (e) {
       debugPrint('Failed to rename a Space: $e');
       if (context.mounted) {
-        showAppSnack(context, "Couldn't rename that Space.", error: true);
+        showAppSnack(context, "Couldn't rename that space.", error: true);
       }
     }
   }
@@ -83,7 +83,7 @@ class SpaceScreen extends StatelessWidget {
     } catch (e) {
       debugPrint('Failed to delete a Space: $e');
       if (context.mounted) {
-        showAppSnack(context, "Couldn't delete that Space.", error: true);
+        showAppSnack(context, "Couldn't delete that space.", error: true);
       }
     }
   }

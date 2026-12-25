@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../services/auth_service.dart';
@@ -10,6 +11,7 @@ import '../widgets/app_dialogs.dart';
 import '../widgets/foliage.dart';
 import '../widgets/top_bar.dart';
 import '../widgets/inset_group.dart';
+import '../widgets/password_field.dart';
 import '../widgets/photo_picker.dart';
 import '../widgets/primitives.dart';
 import '../widgets/profile_avatar.dart';
@@ -156,6 +158,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         _emailController.text.trim(),
         _passwordController.text,
       );
+      TextInput.finishAutofillContext();
       if (mounted) MainShell.of(context)?.restart();
     } catch (e) {
       debugPrint('Sign in failed: $e');
@@ -207,6 +210,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         _emailController.text.trim(),
         _passwordController.text,
       );
+      TextInput.finishAutofillContext();
       if (!mounted) return;
       setState(() {});
       showAppSnack(context, 'Account saved. Your plants are backed up.');
@@ -273,6 +277,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         hintText: 'Password',
         obscureText: true,
         confirmLabel: 'Delete account',
+        destructive: true,
       );
       if (password == null || !mounted) return;
     }
@@ -499,20 +504,31 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             style: TextStyle(fontSize: 13.5, height: 1.5, color: p.inkSoft),
           ),
           Gap.lg,
-          TextField(
-            controller: _emailController,
-            keyboardType: TextInputType.emailAddress,
-            autocorrect: false,
-            textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(labelText: 'Email'),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _passwordController,
-            obscureText: true,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _signingIn ? _signIn() : _upgrade(),
-            decoration: const InputDecoration(labelText: 'Password'),
+          AutofillGroup(
+            // Offered to the phone's password manager only once it worked.
+            onDisposeAction: AutofillContextAction.cancel,
+            child: Column(
+              children: [
+                TextField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [
+                    AutofillHints.username,
+                    AutofillHints.email,
+                  ],
+                  autocorrect: false,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(labelText: 'Email'),
+                ),
+                const SizedBox(height: 12),
+                PasswordField(
+                  controller: _passwordController,
+                  label: 'Password',
+                  isNew: !_signingIn,
+                  onSubmitted: _signingIn ? _signIn : _upgrade,
+                ),
+              ],
+            ),
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),
@@ -737,20 +753,18 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
               style: AppTheme.plantNameStyle(context, size: 20),
             ),
             Gap.md,
-            TextField(
+            PasswordField(
               controller: _currentController,
-              obscureText: true,
+              label: 'Current password',
               autofocus: true,
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(labelText: 'Current password'),
+              action: TextInputAction.next,
             ),
             const SizedBox(height: 12),
-            TextField(
+            PasswordField(
               controller: _newController,
-              obscureText: true,
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _submit(),
-              decoration: const InputDecoration(labelText: 'New password'),
+              label: 'New password',
+              isNew: true,
+              onSubmitted: _submit,
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),

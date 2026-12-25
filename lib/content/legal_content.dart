@@ -36,7 +36,7 @@ Contact: $supportEmail
 ''';
 
 const String termsAndConditionsText = '''
-Last updated: 2026
+Last updated: December 2026
 
 By using Thicket, you agree to the following:
 

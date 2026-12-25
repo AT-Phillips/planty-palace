@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../models/garden.dart';
 import '../services/plant_repository.dart';
 import '../services/plant_store.dart';
 import '../styles/app_theme.dart';
@@ -151,27 +152,94 @@ class _TodayScreenState extends State<TodayScreen> {
                       : null,
             ),
           ),
-          for (final task in tasks)
-            AppRow(
-              key: ValueKey((task.plant.id, kind)),
-              padding: const EdgeInsets.fromLTRB(Gap.screen, 8, 11, 8),
-              leading: PlantThumbnail(plant: task.plant, size: 62),
-              title: task.plant.name,
-              serifTitle: true,
-              titleSize: 18,
-              subtitle: [
-                kind.dueText(task.plant),
-                if (_store.space(task.plant.gardenId) case final space?)
-                  space.name,
-              ].join(' · '),
-              subtitleUrgent: task.isOverdue,
-              trailing: TaskCheck(task: task),
-              onTap: () => _open(task),
-            ),
+          if (_byRoom(kind, tasks))
+            for (final space in _store.spaces)
+              ..._room(space, [
+                for (final t in tasks)
+                  if (t.plant.gardenId == space.id) t,
+              ])
+          else
+            for (final task in tasks) _taskRow(task, showSpace: true),
         ],
       ),
     );
   }
+
+  /// A long list goes room by room, so nobody has to cross the house and back.
+  /// Counts what is already done, so the list doesn't rearrange itself as it
+  /// gets shorter.
+  bool _byRoom(CareKind kind, List<CareTask> tasks) {
+    final done = _store.doneToday.where((d) => d.kind == kind);
+    if (tasks.length + done.length < 6) return false;
+    final rooms = {
+      for (final t in tasks) t.plant.gardenId,
+      for (final d in done) _store.plant(d.plantId)?.gardenId,
+    };
+    // A plant whose space can't be found would otherwise go missing.
+    return rooms.length > 1 &&
+        tasks.every((t) => _store.space(t.plant.gardenId) != null);
+  }
+
+  List<Widget> _room(Garden space, List<CareTask> tasks) {
+    if (tasks.isEmpty) return const [];
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(Gap.screen, 12, Gap.screen, 0),
+        child: SizedBox(
+          height: 36,
+          child: Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    space.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: context.palette.inkSoft,
+                    ),
+                  ),
+                ),
+              ),
+              if (tasks.length > 1)
+                Semantics(
+                  label: 'Mark ${space.name} done',
+                  excludeSemantics: true,
+                  button: true,
+                  onTap: () => completeTasks(context, tasks),
+                  child: SectionAction(
+                    label: 'Mark ${tasks.length} done',
+                    icon: null,
+                    onPressed: () => completeTasks(context, tasks),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+      for (final task in tasks) _taskRow(task, showSpace: false),
+    ];
+  }
+
+  Widget _taskRow(CareTask task, {required bool showSpace}) => AppRow(
+    key: ValueKey((task.plant.id, task.kind)),
+    padding: const EdgeInsets.fromLTRB(Gap.screen, 8, 11, 8),
+    leading: PlantThumbnail(plant: task.plant, size: 62),
+    title: task.plant.name,
+    serifTitle: true,
+    titleSize: 18,
+    subtitle: [
+      task.kind.dueText(task.plant),
+      if (showSpace)
+        if (_store.space(task.plant.gardenId) case final space?) space.name,
+    ].join(' · '),
+    subtitleUrgent: task.isOverdue,
+    trailing: TaskCheck(task: task),
+    onTap: () => _open(task),
+  );
 
   Widget _done(List<DoneTask> done) {
     return Padding(

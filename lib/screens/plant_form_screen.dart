@@ -236,7 +236,7 @@ class _PlantFormScreenState extends State<PlantFormScreen> {
     } catch (e) {
       debugPrint('Failed to create a Space: $e');
       if (mounted) {
-        showAppSnack(context, "Couldn't create that Space.", error: true);
+        showAppSnack(context, "Couldn't create that space.", error: true);
       }
     }
   }

@@ -29,6 +29,10 @@
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
   },
+  "hosting": {
+    "public": "site",
+    "cleanUrls": true
+  },
   "storage": {
     "rules": "storage.rules"
   },

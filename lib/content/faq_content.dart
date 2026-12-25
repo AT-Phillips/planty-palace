@@ -9,8 +9,12 @@ const List<(String, String)> faqEntries = [
     'Tap the task on Today and choose Tomorrow or In 3 days. Thicket notices when you regularly water earlier or later than planned and suggests a better schedule. You can also change it yourself on its page.',
   ),
   (
+    'I marked something done by mistake',
+    'Tap the arrow next to it under Done today and it goes back to how it was. That works until the end of the day.',
+  ),
+  (
     'I got the plant wrong. Can I change it?',
-    "Yes. Open the plant, tap the three dots, then Edit. You can change its species, name, photo, Space and schedule. Its history stays.",
+    "Yes. Open the plant, tap the three dots, then Edit. You can change its species, name, photo, space and schedule. Its history stays.",
   ),
   (
     'What are spaces?',

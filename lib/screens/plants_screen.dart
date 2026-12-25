@@ -83,7 +83,7 @@ class _PlantsScreenState extends State<PlantsScreen> {
     } catch (e) {
       debugPrint('Failed to create a Space: $e');
       if (mounted) {
-        showAppSnack(context, "Couldn't create that Space.", error: true);
+        showAppSnack(context, "Couldn't create that space.", error: true);
       }
     }
   }
@@ -164,7 +164,7 @@ class _PlantsScreenState extends State<PlantsScreen> {
         icon: ThicketIcons.space,
         title: 'No spaces yet',
         message:
-            'A Space is somewhere plants live: a room, a windowsill, the '
+            'A space is somewhere plants live: a room, a windowsill, the '
             'balcony.',
         actionLabel: 'Create a space',
         onAction: _addSpace,

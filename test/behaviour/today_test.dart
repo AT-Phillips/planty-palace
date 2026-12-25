@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:planty_palace/models/plant.dart';
 import 'package:planty_palace/screens/main_shell.dart';
 import 'package:planty_palace/services/plant_store.dart';
 import 'package:planty_palace/widgets/care_task_sheet.dart';
@@ -49,6 +50,34 @@ void main() {
     // Not due for weeks, and not scheduled at all.
     expect(find.text('Snake Plant'), findsNothing);
     expect(find.text('ZZ Plant'), findsNothing);
+  });
+
+  testWidgets('a long list goes room by room, and stays that way', (
+    tester,
+  ) async {
+    final base = samplePlants();
+    repository = installFakeRepositories(
+      plantRepository: FakePlantRepository(
+        plants: [
+          for (var i = 0; i < 6; i++)
+            Plant.fromMap({
+              ...base[0].toMap(),
+              'name': 'Fern $i',
+              'fertilizingIntervalDays': null,
+              'gardenId': i < 4 ? 'g1' : 'g2',
+            }, id: 'x$i'),
+        ],
+      ),
+    );
+    await pumpScreen(tester, const MainShell());
+    expect(find.text('Bedroom'), findsOneWidget);
+
+    await tap(tester, find.text('Mark 4 done'));
+
+    expect(repository.calls.last, startsWith('recordCare:x'));
+    expect(find.text('2 things to do'), findsOneWidget);
+    expect(find.text('Living Room'), findsNothing);
+    expect(find.text('Bedroom'), findsOneWidget);
   });
 
   testWidgets('ticking a task writes once, and undo takes it back', (
