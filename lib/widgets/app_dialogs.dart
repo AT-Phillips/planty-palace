@@ -4,6 +4,7 @@ import '../styles/app_theme.dart';
 import '../utils/haptics.dart';
 import 'app_bottom_sheet.dart';
 import 'primitives.dart';
+import '../styles/thicket_icons.dart';
 
 /// Dialogs, menus and transient feedback, in the app's own voice.
 ///
@@ -63,7 +64,7 @@ Future<bool> showAppConfirm(
               _DialogButton(
                 label: confirmLabel,
                 background: accent,
-                foreground: Colors.white,
+                foreground: p.onAccent,
                 onTap: () => Navigator.pop(context, true),
               ),
               const SizedBox(height: 8),
@@ -191,7 +192,7 @@ class _PromptDialogState extends State<_PromptDialog> {
             _DialogButton(
               label: widget.confirmLabel,
               background: p.fern,
-              foreground: Colors.white,
+              foreground: p.onAccent,
               onTap: _submit,
             ),
             const SizedBox(height: 6),
@@ -228,13 +229,13 @@ class _DialogButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: background,
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: AppRadius.control,
       child: InkWell(
         onTap: () {
           Haptics.selection();
           onTap();
         },
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: AppRadius.control,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 14),
           child: Text(
@@ -348,7 +349,7 @@ Future<T?> showAppMenu<T>(
                               ),
                               if (option.selected)
                                 Icon(
-                                  Icons.check_rounded,
+                                  ThicketIcons.check,
                                   size: 19,
                                   color: p.fern,
                                 ),

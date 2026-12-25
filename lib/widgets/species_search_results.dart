@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../services/perenual_service.dart';
 import '../services/species_library.dart';
+import '../styles/app_theme.dart';
 import 'empty_state.dart';
 import 'primitives.dart';
 import 'shimmer.dart';
 import 'species_thumbnail.dart';
+import '../styles/thicket_icons.dart';
 
 /// One species in a list.
 class SpeciesRow extends StatelessWidget {
@@ -39,6 +41,60 @@ class SpeciesRow extends StatelessWidget {
       trailing: trailing,
       chevron: trailing == null,
       onTap: onTap,
+    );
+  }
+}
+
+/// One species as a picture, for browsing rather than looking something up.
+class SpeciesTile extends StatelessWidget {
+  final PerenualSpeciesSummary species;
+  final double width;
+  final VoidCallback onTap;
+
+  const SpeciesTile({
+    super.key,
+    required this.species,
+    required this.width,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final common = species.commonName;
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SpeciesThumbnail(
+              scientificName: species.scientificName,
+              imageUrl: species.thumbnailUrl,
+              size: width,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              common ?? species.scientificName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.plantNameStyle(context, size: 17),
+            ),
+            if (common != null)
+              Text(
+                species.scientificName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontStyle: FontStyle.italic,
+                  color: context.palette.inkSoft,
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -136,7 +192,7 @@ class _SpeciesSearchResultsState extends State<SpeciesSearchResults> {
         children: [
           Expanded(
             child: EmptyState(
-              icon: _failed ? Icons.cloud_off_rounded : Icons.search_off,
+              icon: _failed ? Icons.cloud_off_rounded : ThicketIcons.explore,
               title: _failed ? "Couldn't search online" : 'No matches',
               message:
                   _failed

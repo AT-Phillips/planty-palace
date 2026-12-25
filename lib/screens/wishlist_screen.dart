@@ -11,6 +11,7 @@ import '../widgets/top_bar.dart';
 import '../widgets/shimmer.dart';
 import '../widgets/species_search_results.dart';
 import 'species_detail_screen.dart';
+import '../styles/thicket_icons.dart';
 
 /// Species saved for later.
 class WishlistScreen extends StatefulWidget {
@@ -76,7 +77,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
     if (items == null) return const SearchSkeletonList();
     if (items.isEmpty) {
       return const EmptyState(
-        icon: Icons.favorite_border_rounded,
+        icon: ThicketIcons.heart,
         title: 'Nothing saved yet',
         message: 'Tap the heart on any plant in Explore to keep it here.',
       );

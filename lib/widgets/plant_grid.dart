@@ -19,7 +19,7 @@ class PlantGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Room for two lines of caption at whatever text size the phone uses.
-    final caption = 14 + MediaQuery.textScalerOf(context).scale(38);
+    final caption = 14 + MediaQuery.textScalerOf(context).scale(43);
     return LayoutBuilder(
       builder: (context, constraints) {
         final columns = constraints.maxWidth > 600 ? 4 : 2;
@@ -34,7 +34,7 @@ class PlantGrid extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(Gap.screen, 2, Gap.screen, 24),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: columns,
-              mainAxisSpacing: 14,
+              mainAxisSpacing: 20,
               crossAxisSpacing: 14,
               mainAxisExtent: width + caption,
             ),
@@ -95,18 +95,14 @@ class _Tile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: PlantThumbnail(
-                plant: plant,
-                size: double.infinity,
-                borderRadius: AppRadius.lgAll,
-              ),
+              child: PlantThumbnail(plant: plant, size: double.infinity),
             ),
             const SizedBox(height: 8),
             Text(
               plant.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppTheme.plantNameStyle(context, size: 15.5),
+              style: AppTheme.plantNameStyle(context, size: 17),
             ),
             const SizedBox(height: 1),
             Text(
@@ -114,10 +110,15 @@ class _Tile extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: 13,
                 fontWeight:
                     next?.isDue ?? false ? FontWeight.w600 : FontWeight.w400,
-                color: next?.isDue ?? false ? p.coral : p.inkSoft,
+                color:
+                    next?.isOverdue ?? false
+                        ? p.coral
+                        : next?.isDue ?? false
+                        ? p.fern
+                        : p.inkSoft,
               ),
             ),
           ],

@@ -11,6 +11,7 @@ import '../widgets/primitives.dart';
 import '../widgets/propagation_thumbnail.dart';
 import '../widgets/shimmer.dart';
 import 'cutting_detail_screen.dart';
+import '../styles/thicket_icons.dart';
 
 /// The Cuttings part of the Plants tab: cuttings and divisions still rooting.
 /// Once one is potted up it becomes a plant.
@@ -77,7 +78,7 @@ class CuttingsViewState extends State<CuttingsView> {
     }
     if (_cuttings.isEmpty) {
       return EmptyState(
-        icon: Icons.content_cut,
+        icon: ThicketIcons.prune,
         title: 'No cuttings yet',
         message:
             'Keep track of cuttings and divisions while they root, then turn '
@@ -93,13 +94,12 @@ class CuttingsViewState extends State<CuttingsView> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(Gap.screen, 0, Gap.screen, 24),
         children: [
-          RowCard(
-            dividerIndent: 76,
+          Column(
             children: [
               for (final c in _cuttings)
                 AppRow(
                   key: ValueKey(c.id),
-                  padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
+                  padding: const EdgeInsets.symmetric(vertical: 10),
                   leading: PropagationThumbnail(propagation: c),
                   title: c.name,
                   serifTitle: true,

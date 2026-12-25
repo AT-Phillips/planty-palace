@@ -20,6 +20,10 @@ class Plant {
   /// Cleared when the task is done.
   final Map<String, String> snoozes;
 
+  /// Days that really passed between the last few times each kind of care was
+  /// done, as care kind name -> newest last. See [suggestInterval].
+  final Map<String, List<int>> gaps;
+
   // Reference facts about the species, sourced from Perenual at add-time
   // (see PerenualSpeciesDetail) and stored on the plant itself so they don't
   // need a repeat API call and survive even if that species later becomes
@@ -50,6 +54,7 @@ class Plant {
     this.lastPruned,
     this.pruningIntervalDays,
     this.snoozes = const {},
+    this.gaps = const {},
     this.speciesDescription,
     this.speciesOrigin,
     this.speciesFamily,
@@ -76,6 +81,7 @@ class Plant {
       'lastPruned': lastPruned,
       'pruningIntervalDays': pruningIntervalDays,
       'snoozes': snoozes,
+      'gaps': gaps,
       'speciesDescription': speciesDescription,
       'speciesOrigin': speciesOrigin,
       'speciesFamily': speciesFamily,
@@ -107,6 +113,10 @@ class Plant {
       lastPruned: map['lastPruned'],
       pruningIntervalDays: map['pruningIntervalDays'],
       snoozes: Map<String, String>.from(map['snoozes'] as Map? ?? const {}),
+      gaps: {
+        for (final e in (map['gaps'] as Map? ?? const {}).entries)
+          e.key as String: List<int>.from(e.value as List),
+      },
       speciesDescription: map['speciesDescription'],
       speciesOrigin: map['speciesOrigin'],
       speciesFamily: map['speciesFamily'],
@@ -134,6 +144,7 @@ class Plant {
     String? lastPruned,
     int? pruningIntervalDays,
     Map<String, String>? snoozes,
+    Map<String, List<int>>? gaps,
     String? speciesDescription,
     String? speciesOrigin,
     String? speciesFamily,
@@ -161,6 +172,7 @@ class Plant {
       lastPruned: lastPruned ?? this.lastPruned,
       pruningIntervalDays: pruningIntervalDays ?? this.pruningIntervalDays,
       snoozes: snoozes ?? this.snoozes,
+      gaps: gaps ?? this.gaps,
       speciesDescription: speciesDescription ?? this.speciesDescription,
       speciesOrigin: speciesOrigin ?? this.speciesOrigin,
       speciesFamily: speciesFamily ?? this.speciesFamily,

@@ -61,10 +61,9 @@ Future<(int?,)?> pickInterval(
                         Center(
                           child: Text(
                             intervalLabel(days),
-                            style: TextStyle(
-                              fontSize: 18,
-                              color: context.palette.ink,
-                            ),
+                            style: Theme.of(
+                              context,
+                            ).textTheme.bodyLarge?.copyWith(fontSize: 19),
                           ),
                         ),
                     ],
@@ -73,6 +72,99 @@ Future<(int?,)?> pickInterval(
                 const SizedBox(height: 8),
                 FilledButton(
                   onPressed: () => Navigator.pop(context, (options[index],)),
+                  child: const Text('Done'),
+                ),
+              ],
+            ),
+          ),
+        ),
+  );
+}
+
+/// Asks for a time of day, on the same wheels. Returns null if dismissed.
+Future<TimeOfDay?> pickTime(
+  BuildContext context, {
+  required String title,
+  required TimeOfDay current,
+}) async {
+  final now = DateTime.now();
+  final picked = await _pickDateTime(
+    context,
+    title: title,
+    mode: CupertinoDatePickerMode.time,
+    current: DateTime(
+      now.year,
+      now.month,
+      now.day,
+      current.hour,
+      current.minute,
+    ),
+  );
+  return picked == null ? null : TimeOfDay.fromDateTime(picked);
+}
+
+/// Asks for a day from [earliest] up to today. Returns null if dismissed.
+Future<DateTime?> pickDate(
+  BuildContext context, {
+  required String title,
+  required DateTime current,
+  required DateTime earliest,
+}) => _pickDateTime(
+  context,
+  title: title,
+  mode: CupertinoDatePickerMode.date,
+  current: current,
+  earliest: earliest,
+  latest: DateTime.now(),
+);
+
+Future<DateTime?> _pickDateTime(
+  BuildContext context, {
+  required String title,
+  required CupertinoDatePickerMode mode,
+  required DateTime current,
+  DateTime? earliest,
+  DateTime? latest,
+}) {
+  var start = current;
+  if (latest != null && start.isAfter(latest)) start = latest;
+  if (earliest != null && start.isBefore(earliest)) start = earliest;
+  var chosen = start;
+  return showAppSheet<DateTime>(
+    context,
+    builder:
+        (context) => SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(Gap.screen, 0, Gap.screen, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(title, style: AppTheme.plantNameStyle(context, size: 20)),
+                SizedBox(
+                  height: 190,
+                  child: CupertinoTheme(
+                    data: CupertinoThemeData(
+                      textTheme: CupertinoTextThemeData(
+                        dateTimePickerTextStyle: Theme.of(
+                          context,
+                        ).textTheme.bodyLarge?.copyWith(fontSize: 20),
+                      ),
+                    ),
+                    child: CupertinoDatePicker(
+                      mode: mode,
+                      use24hFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+                      initialDateTime: start,
+                      minimumDate: earliest,
+                      maximumDate: latest,
+                      onDateTimeChanged: (t) => chosen = t,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                FilledButton(
+                  onPressed: () => Navigator.pop(context, chosen),
                   child: const Text('Done'),
                 ),
               ],

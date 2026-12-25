@@ -29,8 +29,6 @@ void main() {
           .widget<MainBottomNavBar>(find.byType(MainBottomNavBar))
           .selectedIndex;
 
-  Finder title(String text) => find.widgetWithText(AppBar, text);
-
   testWidgets('a task on Today opens its plant on the Plants tab', (
     tester,
   ) async {
@@ -42,7 +40,7 @@ void main() {
     expect(title('Monstera'), findsOneWidget);
 
     // Back leads to the list of plants, not to Today.
-    await tap(tester, find.byType(BackButton));
+    await tap(tester, backButton());
     expect(title('Plants'), findsOneWidget);
   });
 

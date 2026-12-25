@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../styles/app_theme.dart';
 import '../utils/haptics.dart';
 
 /// The app's standard modern bottom sheet: rounded top corners, a grabber
@@ -75,10 +76,7 @@ Future<T?> showAppActionSheet<T>(
                     if (title != null)
                       Text(
                         title,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 17,
-                        ),
+                        style: AppTheme.plantNameStyle(context, size: 20),
                       ),
                     if (message != null) ...[
                       const SizedBox(height: 4),
@@ -86,7 +84,7 @@ Future<T?> showAppActionSheet<T>(
                         message,
                         style: TextStyle(
                           color: scheme.onSurfaceVariant,
-                          fontSize: 13,
+                          fontSize: 14,
                         ),
                       ),
                     ],
@@ -120,15 +118,17 @@ Future<T?> showAppActionSheet<T>(
                                       : scheme.onSurface,
                             ),
                             const SizedBox(width: 16),
-                            Text(
-                              action.label,
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w500,
-                                color:
-                                    action.destructive
-                                        ? scheme.error
-                                        : scheme.onSurface,
+                            Expanded(
+                              child: Text(
+                                action.label,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w500,
+                                  color:
+                                      action.destructive
+                                          ? scheme.error
+                                          : scheme.onSurface,
+                                ),
                               ),
                             ),
                           ],

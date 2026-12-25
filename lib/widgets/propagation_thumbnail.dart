@@ -4,20 +4,25 @@ import 'package:flutter/material.dart';
 
 import '../models/propagation.dart';
 import '../services/photo_storage_service.dart';
+import '../services/species_library.dart';
 import 'plant_thumbnail.dart';
+import 'primitives.dart';
+import 'species_photo.dart';
 
-/// Shows a propagation's photo - mirrors [PlantThumbnail]'s resolution logic
+/// Shows a cutting's photo, or its parent's species until it has one. Mirrors [PlantThumbnail]'s resolution logic
 /// exactly (local-first, download-fallback via PhotoStorageService).
 class PropagationThumbnail extends StatefulWidget {
   final Propagation propagation;
   final double size;
-  final BorderRadius borderRadius;
+
+  /// A leaf's shape unless given.
+  final BorderRadius? borderRadius;
 
   const PropagationThumbnail({
     super.key,
     required this.propagation,
-    this.size = 50,
-    this.borderRadius = const BorderRadius.all(Radius.circular(12)),
+    this.size = 58,
+    this.borderRadius,
   });
 
   @override
@@ -65,16 +70,22 @@ class _PropagationThumbnailState extends State<PropagationThumbnail> {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: widget.borderRadius,
+      borderRadius:
+          widget.borderRadius ??
+          AppRadius.leaf(widget.size.isFinite ? widget.size : 200),
       child: SizedBox(
         width: widget.size,
         height: widget.size,
         child: FutureBuilder<File?>(
           future: _resolvedFile,
           builder: (context, snapshot) {
-            final placeholder = BotanicalPlaceholder(
-              seed: widget.propagation.name.hashCode,
-            );
+            final species = widget.propagation.parentSpeciesSnapshot;
+            final placeholder =
+                species != null && SpeciesLibrary.ready?.photo(species) != null
+                    ? SpeciesPicture(name: species)
+                    : BotanicalPlaceholder(
+                      seed: widget.propagation.name.hashCode,
+                    );
             final file = snapshot.data;
             if (file == null) return placeholder;
             return Image.file(

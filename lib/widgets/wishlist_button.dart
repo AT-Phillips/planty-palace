@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../services/wishlist_repository.dart';
+import '../styles/app_theme.dart';
+import '../styles/thicket_icons.dart';
 import 'app_dialogs.dart';
+import 'photo_page.dart';
 
 /// Heart toggle that saves/removes a species from the user's wishlist. Owns
 /// its own saved state so it can drop into stateless screens (e.g. the app
@@ -71,14 +74,11 @@ class _WishlistButtonState extends State<WishlistButton> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return IconButton(
-      onPressed: _busy ? null : _toggle,
+    return RoundButton(
+      icon: _saved ? ThicketIcons.heartFilled : ThicketIcons.heart,
       tooltip: _saved ? 'Remove from wishlist' : 'Save to wishlist',
-      icon: Icon(
-        _saved ? Icons.favorite : Icons.favorite_border,
-        color: _saved ? scheme.primary : null,
-      ),
+      color: _saved ? context.palette.fern : null,
+      onTap: _toggle,
     );
   }
 }

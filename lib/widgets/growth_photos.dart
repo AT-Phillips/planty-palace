@@ -103,7 +103,7 @@ class GrowthPhotos extends StatelessWidget {
           child: GestureDetector(
             onTap: () => _open(context, photo),
             child: ClipRRect(
-              borderRadius: AppRadius.smAll,
+              borderRadius: AppRadius.leaf(110),
               child: Stack(
                 fit: StackFit.expand,
                 children: [

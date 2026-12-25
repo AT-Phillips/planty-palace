@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:planty_palace/screens/main_shell.dart';
 import 'package:planty_palace/widgets/care_task_sheet.dart';
+import 'package:planty_palace/widgets/section_header.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_repositories.dart';
@@ -34,8 +37,14 @@ void main() {
     await pumpScreen(tester, const MainShell());
 
     expect(find.text('4 things to do'), findsOneWidget);
-    expect(find.text('WATER · 3'), findsOneWidget);
-    expect(find.text('FEED · 1'), findsOneWidget);
+    for (final (heading, count) in [('Water', 3), ('Feed', 1)]) {
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is SectionHeader && w.title == heading && w.count == count,
+        ),
+        findsOneWidget,
+      );
+    }
     // Not due for weeks, and not scheduled at all.
     expect(find.text('Snake Plant'), findsNothing);
     expect(find.text('ZZ Plant'), findsNothing);
@@ -124,5 +133,20 @@ void main() {
     await pumpScreen(tester, const MainShell());
 
     expect(find.text('Nothing to do today'), findsOneWidget);
+  });
+
+  testWidgets('saved plants show without waiting for the server', (
+    tester,
+  ) async {
+    final server = Completer<void>();
+    repository.slowServer = server.future;
+    await pumpScreen(tester, const MainShell());
+    expect(find.text('Monstera'), findsWidgets);
+
+    // What the server says then replaces them.
+    repository.plants.removeWhere((p) => p.name == 'Monstera');
+    server.complete();
+    await advance(tester);
+    expect(find.text('Monstera'), findsNothing);
   });
 }

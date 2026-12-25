@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/material.dart' show Color;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
@@ -27,7 +28,7 @@ List<Reminder> planReminders(Iterable<Plant> plants) {
     final due = tasks.where((t) => t.dueIn <= day).toList();
     if (due.isEmpty) continue;
     if (day > 7 && !due.any((t) => t.dueIn == day)) continue;
-    reminders.add((day: day, title: _title(due), body: _body(due)));
+    reminders.add((day: day, title: _title(due), body: _body(due, day)));
   }
   return reminders;
 }
@@ -42,8 +43,19 @@ String _title(List<CareTask> due) {
       : '$plants plants need care';
 }
 
-String _body(List<CareTask> due) {
-  if (due.length == 1) return 'Due today. Check the soil or the pot first.';
+String _body(List<CareTask> due, int day) {
+  if (due.length == 1) {
+    final late = day - due.first.dueIn;
+    final when = switch (late) {
+      <= 0 => 'Due today.',
+      1 => 'Due yesterday.',
+      _ => 'Due $late days ago.',
+    };
+    // Only watering depends on how wet the soil still is.
+    return due.first.kind == CareKind.water
+        ? '$when Check the soil or the pot first.'
+        : when;
+  }
   return [
     for (final kind in CareKind.values)
       if (due.where((t) => t.kind == kind).toList() case final some
@@ -67,6 +79,9 @@ class NotificationService {
   factory NotificationService() => _instance;
   NotificationService._internal();
 
+  /// Called when a reminder is tapped while the app is already running.
+  VoidCallback? onTapped;
+
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
   bool _askedPermission = false;
@@ -80,7 +95,7 @@ class NotificationService {
     tz_data.initializeTimeZones();
     await _plugin.initialize(
       const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('ic_notification'),
         // Permission is asked for once there is something to be reminded of,
         // not in front of a blank screen on first launch.
         iOS: DarwinInitializationSettings(
@@ -89,6 +104,7 @@ class NotificationService {
           requestSoundPermission: false,
         ),
       ),
+      onDidReceiveNotificationResponse: (_) => onTapped?.call(),
     );
     _initialized = true;
   }
@@ -150,6 +166,7 @@ class NotificationService {
             'care_reminders',
             'Care reminders',
             channelDescription: 'One reminder a day when plants need care',
+            color: Color(0xFF1F4A36),
           ),
           iOS: DarwinNotificationDetails(),
         ),

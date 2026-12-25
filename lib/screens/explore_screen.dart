@@ -3,27 +3,32 @@ import 'package:flutter/material.dart';
 import '../content/guides_content.dart';
 import '../services/perenual_service.dart';
 import '../styles/app_theme.dart';
+import '../styles/thicket_icons.dart';
 import '../utils/app_page_route.dart';
+import '../utils/haptics.dart';
 import '../widgets/top_bar.dart';
 import '../widgets/primitives.dart';
 import '../widgets/search_field.dart';
 import '../widgets/section_header.dart';
+import '../widgets/species_photo.dart';
 import '../widgets/species_search_results.dart';
+import '../widgets/species_thumbnail.dart';
 import 'info_screen.dart';
 import 'species_detail_screen.dart';
 import 'species_list_screen.dart';
 import 'wishlist_screen.dart';
 
-/// The kinds of plant to browse, as (title, tag in the library, icon).
-const _groups = <(String, String, IconData)>[
-  ('Flowering', 'flower', Icons.local_florist_outlined),
-  ('Succulents', 'succulent', Icons.spa_outlined),
-  ('Cacti', 'cactus', Icons.wb_sunny_outlined),
-  ('Ferns', 'fern', Icons.eco_outlined),
-  ('Palms', 'palm', Icons.beach_access_outlined),
-  ('Orchids', 'orchid', Icons.filter_vintage_outlined),
-  ('Herbs', 'herb', Icons.restaurant_outlined),
-  ('Trees', 'tree', Icons.park_outlined),
+/// The kinds of plant to browse, as (title, tag in the library, the one whose
+/// photo stands for it).
+const _groups = <(String, String, String)>[
+  ('Flowering', 'flower', 'Anthurium andraeanum'),
+  ('Succulents', 'succulent', 'Echeveria elegans'),
+  ('Cacti', 'cactus', 'Echinocactus grusonii'),
+  ('Ferns', 'fern', 'Nephrolepis exaltata'),
+  ('Palms', 'palm', 'Chamaedorea elegans'),
+  ('Orchids', 'orchid', 'Phalaenopsis amabilis'),
+  ('Herbs', 'herb', 'Ocimum basilicum'),
+  ('Trees', 'tree', 'Acer palmatum'),
 ];
 
 /// Plants you don't have yet, and how to look after plants in general.
@@ -51,36 +56,42 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   Widget _groupTiles() {
-    final p = context.palette;
     return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = (constraints.maxWidth - 10) / 2;
+      builder: (context, box) {
+        // Four to a row, or two when the phone's text is large.
+        final large = MediaQuery.textScalerOf(context).scale(13) > 17;
+        final columns = large ? 2 : 4;
+        final width = (box.maxWidth - 14 * (columns - 1)) / columns;
         return Wrap(
-          spacing: 10,
-          runSpacing: 10,
+          spacing: 14,
+          runSpacing: 16,
           children: [
-            for (final (title, group, icon) in _groups)
+            for (final (title, group, example) in _groups)
               SizedBox(
                 width: width,
-                child: AppCard(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
-                  onTap: () => _push(SpeciesListScreen(title, group: group)),
-                  child: Row(
-                    children: [
-                      Icon(icon, size: 20, color: p.fern),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
+                child: Semantics(
+                  button: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      Haptics.selection();
+                      _push(SpeciesListScreen(title, group: group));
+                    },
+                    child: Column(
+                      children: [
+                        SpeciesThumbnail(scientificName: example, size: width),
+                        const SizedBox(height: 7),
+                        Text(
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 14.5,
+                            fontSize: 13,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -93,47 +104,44 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Widget _browse() {
     return ListView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.fromLTRB(Gap.screen, 10, Gap.screen, 28),
+      padding: const EdgeInsets.fromLTRB(Gap.screen, 12, Gap.screen, 32),
       children: [
-        const SectionHeader('Find a plant'),
-        RowCard(
-          children: [
-            AppRow(
-              leading: const IconTile(Icons.pets_outlined),
-              title: 'Safe for pets',
-              subtitle: 'Not toxic to cats and dogs',
-              chevron: true,
-              onTap:
-                  () => _push(
-                    const SpeciesListScreen('Safe for pets', petSafe: true),
-                  ),
-            ),
-            AppRow(
-              leading: const IconTile(Icons.sentiment_satisfied_outlined),
-              title: 'Easy to look after',
-              subtitle: 'Good first plants',
-              chevron: true,
-              onTap:
-                  () => _push(
-                    const SpeciesListScreen('Easy to look after', easy: true),
-                  ),
-            ),
-            AppRow(
-              leading: const IconTile(Icons.nights_stay_outlined),
-              title: 'Fine in low light',
-              subtitle: 'For darker rooms',
-              chevron: true,
-              onTap:
-                  () => _push(
-                    const SpeciesListScreen(
-                      'Fine in low light',
-                      lowLight: true,
-                    ),
-                  ),
-            ),
-          ],
+        _Collection(
+          title: 'Safe for pets',
+          subtitle: 'Not toxic to cats and dogs',
+          icon: ThicketIcons.pets,
+          color: context.palette.canopy,
+          example: 'Goeppertia orbifolia',
+          onTap:
+              () => _push(
+                const SpeciesListScreen('Safe for pets', petSafe: true),
+              ),
         ),
-        Gap.lg,
+        const SizedBox(height: 12),
+        _Collection(
+          title: 'Easy to look after',
+          subtitle: 'Good first plants',
+          icon: ThicketIcons.easy,
+          color: const Color(0xFF8A4E30),
+          example: 'Dracaena trifasciata',
+          onTap:
+              () => _push(
+                const SpeciesListScreen('Easy to look after', easy: true),
+              ),
+        ),
+        const SizedBox(height: 12),
+        _Collection(
+          title: 'Fine in low light',
+          subtitle: 'For darker rooms',
+          icon: ThicketIcons.moon,
+          color: const Color(0xFF274459),
+          example: 'Zamioculcas zamiifolia',
+          onTap:
+              () => _push(
+                const SpeciesListScreen('Fine in low light', lowLight: true),
+              ),
+        ),
+        const SizedBox(height: 30),
         SectionHeader(
           'By type',
           action: SectionAction(
@@ -143,13 +151,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
           ),
         ),
         _groupTiles(),
-        Gap.lg,
-        const SectionHeader('Care guides'),
-        RowCard(
+        const SizedBox(height: 30),
+        const SectionHeader('Care guides', padding: EdgeInsets.only(bottom: 4)),
+        Column(
           children: [
             for (final guide in guides)
               AppRow(
-                leading: IconTile(guide.icon),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                leading: Icon(
+                  guide.icon,
+                  size: 25,
+                  color: context.palette.fern,
+                ),
                 title: guide.title,
                 subtitle: guide.summary,
                 chevron: true,
@@ -174,7 +187,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
           IconButton(
             onPressed: () => _push(const WishlistScreen()),
             tooltip: 'Wishlist',
-            icon: const Icon(Icons.favorite_border_rounded),
+            icon: const Icon(ThicketIcons.heart),
           ),
           const SizedBox(width: 8),
         ],
@@ -196,6 +209,92 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     : SpeciesSearchResults(query: query, onSelect: _open),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A wide, colored way in to one collection, with a plant from it.
+class _Collection extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+  final String example;
+  final VoidCallback onTap;
+
+  const _Collection({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+    required this.example,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    const shape = BorderRadius.only(
+      topLeft: Radius.circular(40),
+      topRight: Radius.circular(8),
+      bottomRight: Radius.circular(40),
+      bottomLeft: Radius.circular(8),
+    );
+    return Semantics(
+      button: true,
+      child: Material(
+        color: color,
+        borderRadius: shape,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () {
+            Haptics.selection();
+            onTap();
+          },
+          child: Stack(
+            children: [
+              // The photo's edge is a leaf's curve.
+              Positioned(
+                top: 0,
+                bottom: 0,
+                right: 0,
+                width: 136,
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(64),
+                  ),
+                  child: SpeciesPicture(name: example),
+                ),
+              ),
+              Container(
+                constraints: const BoxConstraints(minHeight: 108),
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(22, 14, 148, 14),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(icon, size: 22, color: p.onCanopySoft),
+                    const SizedBox(height: 6),
+                    Text(
+                      title,
+                      style: AppTheme.plantNameStyle(
+                        context,
+                        size: 20,
+                      ).copyWith(color: p.onCanopy),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      subtitle,
+                      style: TextStyle(fontSize: 13.5, color: p.onCanopySoft),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

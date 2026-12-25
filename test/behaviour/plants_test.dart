@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:planty_palace/screens/main_shell.dart';
+import 'package:planty_palace/styles/thicket_icons.dart';
 import 'package:planty_palace/widgets/main_bottom_nav_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -24,10 +25,9 @@ void main() {
     await advance(tester);
   }
 
-  Finder title(String text) => find.widgetWithText(AppBar, text);
   final add = find.descendant(
     of: find.byType(MainBottomNavBar),
-    matching: find.byIcon(Icons.add_rounded),
+    matching: find.byIcon(ThicketIcons.add),
   );
 
   testWidgets('a plant can be added by name, without a photo', (tester) async {
@@ -134,6 +134,21 @@ void main() {
 
     await openTab(tester, 'Plants');
     expect(find.text('Now a plant'), findsNWidgets(2));
+  });
+
+  testWidgets('a cutting with a name of its own keeps it', (tester) async {
+    await pumpScreen(tester, const MainShell());
+    await openTab(tester, 'Plants');
+    await tap(tester, find.text('Cuttings'));
+    await tap(tester, find.text('Pothos cutting'));
+    await tap(tester, find.byTooltip('More'));
+    await tap(tester, find.text('Edit'));
+    await tester.enterText(find.byType(TextField).first, 'Junior');
+    await tap(tester, find.text('Save changes'));
+    await tap(tester, find.text("It's rooted: make it a plant"));
+    await tap(tester, find.text('Add plant'));
+
+    expect(repository.plants.last.name, 'Junior');
   });
 
   testWidgets('a symptom can be searched for in plain words', (tester) async {

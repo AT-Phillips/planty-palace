@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../styles/app_theme.dart';
+import '../styles/thicket_icons.dart';
+import 'primitives.dart';
 
 /// The app's search input: a soft filled pill with a leading magnifier and a
 /// clear button that appears once there is text.
@@ -56,12 +58,12 @@ class _SearchFieldState extends State<SearchField> {
       height: 46,
       decoration: BoxDecoration(
         color: p.ground2,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: AppRadius.control,
       ),
       child: Row(
         children: [
           const SizedBox(width: 14),
-          Icon(Icons.search_rounded, size: 19, color: p.inkFaint),
+          Icon(ThicketIcons.explore, size: 19, color: p.inkFaint),
           const SizedBox(width: 9),
           Expanded(
             child: TextField(

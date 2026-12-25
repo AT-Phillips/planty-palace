@@ -22,7 +22,9 @@ import '../widgets/photo_field.dart';
 import '../widgets/photo_picker.dart';
 import '../widgets/plant_thumbnail.dart';
 import '../widgets/primitives.dart';
+import '../widgets/species_photo.dart';
 import 'add_plant_screen.dart';
+import '../styles/thicket_icons.dart';
 
 /// Answers to "when was it last watered?", in days ago. Null is "not sure",
 /// which has the plant checked today.
@@ -45,6 +47,9 @@ class PlantFormScreen extends StatefulWidget {
   final File? photo;
   final String? spaceId;
 
+  /// What it is already called, for a cutting.
+  final String? nickname;
+
   const PlantFormScreen({
     super.key,
     this.plant,
@@ -52,6 +57,7 @@ class PlantFormScreen extends StatefulWidget {
     this.commonName,
     this.photo,
     this.spaceId,
+    this.nickname,
   }) : assert(plant != null || species != null);
 
   @override
@@ -100,6 +106,7 @@ class _PlantFormScreenState extends State<PlantFormScreen> {
       }
       _findCommonName();
     } else {
+      _name.text = widget.nickname ?? '';
       _intervals[CareKind.water] = 7;
       _spaceId = widget.spaceId ?? _lastSpaceId;
       _lookUp();
@@ -205,7 +212,7 @@ class _PlantFormScreenState extends State<PlantFormScreen> {
             value: s.id!,
           ),
         const AppSheetAction(
-          icon: Icons.add_rounded,
+          icon: ThicketIcons.add,
           label: 'New Space',
           value: create,
         ),
@@ -313,6 +320,12 @@ class _PlantFormScreenState extends State<PlantFormScreen> {
       'repottingIntervalDays': _intervals[CareKind.repot],
       'pruningIntervalDays': _intervals[CareKind.prune],
       for (final kind in CareKind.values) kind.lastPerformedField: last[kind],
+      // A schedule set by hand is an answer; learn afresh from here.
+      'gaps': {
+        for (final kind in CareKind.values)
+          if (before != null && kind.intervalDays(before) == _intervals[kind])
+            if (before.gaps[kind.name] case final gaps?) kind.name: gaps,
+      },
       if (_adding || _speciesChanged) ...{
         'speciesDescription': _facts?.description,
         'speciesOrigin': _facts?.origin,
@@ -414,7 +427,14 @@ class _PlantFormScreenState extends State<PlantFormScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(Gap.screen, 0, Gap.screen, 18),
-            child: PhotoField(photo: _photo(), onTap: _changePhoto),
+            child: PhotoField(
+              photo: _photo(),
+              placeholder:
+                  SpeciesLibrary.ready?.photo(_species) == null
+                      ? null
+                      : SpeciesPicture(name: _species, sharp: true),
+              onTap: _changePhoto,
+            ),
           ),
           InsetGroup(
             dividerIndent: 56,
@@ -439,7 +459,7 @@ class _PlantFormScreenState extends State<PlantFormScreen> {
                 ),
               ),
               AppRow(
-                leading: const IconTile(Icons.local_florist_outlined, size: 28),
+                leading: const IconTile(ThicketIcons.plants, size: 28),
                 title: _commonName ?? _species,
                 subtitle: _commonName == null ? 'Species' : _species,
                 subtitleItalic: _commonName != null,
@@ -463,7 +483,7 @@ class _PlantFormScreenState extends State<PlantFormScreen> {
                 onTap: _changeSpecies,
               ),
               InsetRow(
-                icon: Icons.meeting_room_outlined,
+                icon: ThicketIcons.space,
                 title: 'Space',
                 value:
                     _store.space(_spaceId)?.name ??
@@ -479,6 +499,7 @@ class _PlantFormScreenState extends State<PlantFormScreen> {
               for (final kind in CareKind.values) ...[
                 InsetRow(
                   icon: kind.icon,
+                  iconColor: kind.color(p),
                   title: kind.label,
                   value: intervalLabel(_intervals[kind]),
                   onTap: () => _pickSchedule(kind),
@@ -487,7 +508,8 @@ class _PlantFormScreenState extends State<PlantFormScreen> {
                     kind == CareKind.water &&
                     _intervals[kind] != null)
                   InsetRow(
-                    icon: Icons.history_rounded,
+                    icon: ThicketIcons.clock,
+                    iconColor: kind.color(p),
                     title: 'Last watered',
                     value: _lastWateredChoices[_lastWatered].$1,
                     onTap: _pickLastWatered,

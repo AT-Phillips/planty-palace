@@ -25,6 +25,7 @@ import '../widgets/section_header.dart';
 import 'cutting_form_screen.dart';
 import 'main_shell.dart';
 import 'plant_form_screen.dart';
+import '../styles/thicket_icons.dart';
 
 /// One cutting, until it is ready to be a plant.
 class CuttingDetailScreen extends StatefulWidget {
@@ -101,9 +102,9 @@ class _CuttingDetailScreenState extends State<CuttingDetailScreen> {
       context,
       title: _cutting.name,
       actions: const [
-        AppSheetAction(icon: Icons.edit_outlined, label: 'Edit', value: 'edit'),
+        AppSheetAction(icon: ThicketIcons.edit, label: 'Edit', value: 'edit'),
         AppSheetAction(
-          icon: Icons.delete_outline,
+          icon: ThicketIcons.trash,
           label: 'Delete cutting',
           value: 'delete',
           destructive: true,
@@ -139,6 +140,11 @@ class _CuttingDetailScreenState extends State<CuttingDetailScreen> {
           species: known?.scientificName ?? species,
           commonName: known?.commonName,
           photo: photo,
+          // "Pothos cutting" stops being true the moment it is a plant.
+          nickname:
+              _cutting.name.toLowerCase().contains('cutting')
+                  ? null
+                  : _cutting.name,
         ),
       ),
     );
@@ -227,7 +233,7 @@ class _CuttingDetailScreenState extends State<CuttingDetailScreen> {
           IconButton(
             onPressed: _menu,
             tooltip: 'More',
-            icon: const Icon(Icons.more_horiz_rounded),
+            icon: const Icon(ThicketIcons.more),
           ),
           const SizedBox(width: 8),
         ],

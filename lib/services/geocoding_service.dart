@@ -1,5 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
+import 'auth_service.dart';
+
 class GeocodingResult {
   final String name;
   final String? state;
@@ -40,6 +42,7 @@ class GeocodingService {
     if (query.trim().isEmpty) return [];
 
     try {
+      await AuthService.instance.ensureSignedIn();
       final result = await FirebaseFunctions.instance
           .httpsCallable('geocodeCity')
           .call({'query': query});

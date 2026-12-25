@@ -6,6 +6,7 @@ import '../content/app_links.dart';
 import '../content/faq_content.dart';
 import '../content/legal_content.dart';
 import '../screens/info_screen.dart';
+import '../screens/photo_credits_screen.dart';
 import '../services/notification_preferences.dart';
 import '../services/theme_controller.dart';
 import '../services/weather_preferences.dart';
@@ -13,7 +14,9 @@ import '../styles/app_theme.dart';
 import '../utils/app_page_route.dart';
 import 'app_dialogs.dart';
 import 'inset_group.dart';
+import 'interval_picker.dart';
 import 'primitives.dart';
+import '../styles/thicket_icons.dart';
 
 /// All former Settings-tab content, as a plain widget (no Scaffold/AppBar of
 /// its own) so it can be embedded inline at the bottom of the Account screen
@@ -89,8 +92,16 @@ class SettingsSections extends StatelessWidget {
           ],
         ),
         InsetGroup(
-          header: 'Legal',
+          header: 'About',
           children: [
+            InsetRow(
+              title: 'Photo credits',
+              onTap:
+                  () => Navigator.push(
+                    context,
+                    appRoute(const PhotoCreditsScreen()),
+                  ),
+            ),
             InsetRow(
               title: 'Privacy Policy',
               onTap:
@@ -130,7 +141,11 @@ class _TodaySection extends StatelessWidget {
   const _TodaySection();
 
   Future<void> _pickTime(BuildContext context, TimeOfDay current) async {
-    final picked = await showTimePicker(context: context, initialTime: current);
+    final picked = await pickTime(
+      context,
+      title: 'Remind me at',
+      current: current,
+    );
     if (picked != null) {
       await NotificationPreferences.instance.setReminderTime(picked);
     }
@@ -154,7 +169,7 @@ class _TodaySection extends StatelessWidget {
           dividerIndent: 56,
           children: [
             InsetSwitchRow(
-              icon: Icons.notifications_outlined,
+              icon: ThicketIcons.bell,
               title: 'Care reminder',
               subtitle: 'Once a day, only when something is due',
               value: reminders.enabled.value,
@@ -162,13 +177,13 @@ class _TodaySection extends StatelessWidget {
             ),
             if (reminders.enabled.value)
               InsetRow(
-                icon: Icons.schedule_outlined,
+                icon: ThicketIcons.clock,
                 title: 'Remind me at',
                 value: time.format(context),
                 onTap: () => _pickTime(context, time),
               ),
             InsetSwitchRow(
-              icon: Icons.wb_sunny_outlined,
+              icon: ThicketIcons.sun,
               title: 'Local weather',
               subtitle: 'Shown at the top of Today',
               value: weather.enabled.value,
@@ -317,7 +332,7 @@ class _PaletteSwatch extends StatelessWidget {
             child:
                 selected
                     ? Center(
-                      child: Icon(Icons.check_rounded, size: 18, color: p.fern),
+                      child: Icon(ThicketIcons.check, size: 18, color: p.fern),
                     )
                     : null,
           ),

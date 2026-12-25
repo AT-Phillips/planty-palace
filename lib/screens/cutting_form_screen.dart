@@ -12,11 +12,13 @@ import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_dialogs.dart';
 import '../widgets/top_bar.dart';
 import '../widgets/inset_group.dart';
+import '../widgets/interval_picker.dart';
 import '../widgets/photo_field.dart';
 import '../widgets/photo_picker.dart';
 import '../widgets/plant_thumbnail.dart';
 import '../widgets/primitives.dart';
 import '../widgets/propagation_thumbnail.dart';
+import '../styles/thicket_icons.dart';
 
 const _methods = ['Water', 'Soil', 'Air Layering', 'Division', 'Other'];
 
@@ -90,13 +92,11 @@ class _CuttingFormScreenState extends State<CuttingFormScreen> {
   }
 
   Future<void> _pickDate() async {
-    final now = DateTime.now();
-    final earliest = DateTime(now.year - 5);
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _started.isBefore(earliest) ? earliest : _started,
-      firstDate: earliest,
-      lastDate: now,
+    final picked = await pickDate(
+      context,
+      title: 'When did you start it?',
+      current: _started,
+      earliest: DateTime(DateTime.now().year - 5),
     );
     if (picked != null) setState(() => _started = picked);
   }
@@ -110,7 +110,7 @@ class _CuttingFormScreenState extends State<CuttingFormScreen> {
       title: 'Which plant is it from?',
       actions: [
         const AppSheetAction(
-          icon: Icons.close_rounded,
+          icon: ThicketIcons.close,
           label: 'None of mine',
           value: none,
         ),
@@ -261,19 +261,19 @@ class _CuttingFormScreenState extends State<CuttingFormScreen> {
             children: [
               _field(_name, 'Name'),
               InsetRow(
-                icon: Icons.local_florist_outlined,
+                icon: ThicketIcons.plants,
                 title: 'From',
                 value: _store.plant(_parentId)?.name ?? 'None of mine',
                 onTap: _pickParent,
               ),
               InsetRow(
-                icon: Icons.content_cut,
+                icon: ThicketIcons.prune,
                 title: 'Rooting in',
                 value: _method,
                 onTap: _pickMethod,
               ),
               InsetRow(
-                icon: Icons.calendar_today_outlined,
+                icon: ThicketIcons.calendar,
                 title: 'Started',
                 value: friendlyDate(_started.toIso8601String()),
                 onTap: _pickDate,

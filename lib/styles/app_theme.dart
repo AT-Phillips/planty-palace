@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../widgets/primitives.dart' show AppRadius;
 import 'palette.dart';
+import 'thicket_icons.dart';
 
 export 'palette.dart' show Palette, PaletteContext;
 
@@ -135,6 +137,18 @@ class AppTheme {
   static ThemeData darkTheme({int paletteIndex = 0}) =>
       _themeFor(Brightness.dark, paletteIndex);
 
+  /// Material's added letter spacing is meant for Roboto; Inter has its own.
+  static TextTheme _untracked(TextTheme t) => t.copyWith(
+    bodyLarge: t.bodyLarge?.copyWith(letterSpacing: 0),
+    bodyMedium: t.bodyMedium?.copyWith(letterSpacing: 0),
+    bodySmall: t.bodySmall?.copyWith(letterSpacing: 0),
+    labelLarge: t.labelLarge?.copyWith(letterSpacing: 0),
+    labelMedium: t.labelMedium?.copyWith(letterSpacing: 0),
+    labelSmall: t.labelSmall?.copyWith(letterSpacing: 0),
+    titleMedium: t.titleMedium?.copyWith(letterSpacing: 0),
+    titleSmall: t.titleSmall?.copyWith(letterSpacing: 0),
+  );
+
   static ThemeData _themeFor(Brightness brightness, int paletteIndex) {
     final p = Palette.resolve(paletteIndex, brightness);
 
@@ -160,11 +174,11 @@ class AppTheme {
       // The brand accent is part of the app's identity, so it is no longer
       // configurable; theme mode and the ground palette still are.
       primary: p.fern,
-      onPrimary: Colors.white,
+      onPrimary: p.onAccent,
       primaryContainer: p.fernSoft,
       onPrimaryContainer: p.fern,
       secondary: p.sage,
-      onSecondary: Colors.white,
+      onSecondary: p.onAccent,
       // Neutrals carry the design's character, so they are always literal.
       surface: p.ground,
       onSurface: p.ink,
@@ -194,12 +208,14 @@ class AppTheme {
               : const Color(0xFFB3261E),
     );
 
-    final baseTextTheme = (brightness == Brightness.dark
-            ? GoogleFonts.interTextTheme(
-              ThemeData(brightness: Brightness.dark).textTheme,
-            )
-            : GoogleFonts.interTextTheme())
-        .apply(bodyColor: p.ink, displayColor: p.ink);
+    final baseTextTheme = _untracked(
+      (brightness == Brightness.dark
+              ? GoogleFonts.interTextTheme(
+                ThemeData(brightness: Brightness.dark).textTheme,
+              )
+              : GoogleFonts.interTextTheme())
+          .apply(bodyColor: p.ink, displayColor: p.ink),
+    );
 
     final cardColor = p.card;
 
@@ -224,6 +240,9 @@ class AppTheme {
       // The literal design tokens, reachable anywhere via `context.palette`.
       extensions: <ThemeExtension<dynamic>>[p],
       dividerTheme: DividerThemeData(color: p.hairline, thickness: 1, space: 1),
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (_) => const Icon(ThicketIcons.back, size: 24),
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: p.ground,
         foregroundColor: p.ink,
@@ -254,9 +273,7 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: colorScheme.primary,
           foregroundColor: colorScheme.onPrimary,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radius),
-          ),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.control),
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 24),
           textStyle: buttonTextStyle,
         ),
@@ -265,9 +282,7 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: p.ink,
           side: BorderSide(color: p.line),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radius),
-          ),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.control),
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
           textStyle: buttonTextStyle.copyWith(fontWeight: FontWeight.w600),
         ),
@@ -275,10 +290,8 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: p.fern,
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radius),
-          ),
+          foregroundColor: p.onAccent,
+          shape: const RoundedRectangleBorder(borderRadius: AppRadius.control),
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 24),
           textStyle: buttonTextStyle,
         ),
@@ -306,17 +319,11 @@ class AppTheme {
           side: BorderSide(color: colorScheme.outlineVariant),
         ),
       ),
-      // Outlined, not filled.
-      //
-      // The fill was the recessed ground tone, which read correctly when a
-      // field sat directly on the page. Now that forms group their fields
-      // inside cards, that same fill rendered as a grey block inside a white
-      // panel - a box in a box. An outline instead takes the color of
-      // whatever surface it is on, so one treatment works on the page, in a
-      // card, and in a dialog. The focused state picks up the fern accent so
-      // the active field is unmistakable.
+      // Filled with the card color as well as outlined, so a field stands out
+      // on the page and still sits flat inside a card.
       inputDecorationTheme: InputDecorationTheme(
-        filled: false,
+        filled: true,
+        fillColor: p.card,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: p.line),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../styles/app_theme.dart';
+import '../styles/thicket_icons.dart';
 
 const _presetPrefix = 'preset:';
 
@@ -8,11 +9,11 @@ const _presetPrefix = 'preset:';
 /// real camera/gallery photo since there is no custom illustrated-avatar art
 /// in this project.
 const List<IconData> presetAvatarIcons = [
-  Icons.person,
+  ThicketIcons.person,
   Icons.eco,
-  Icons.pets,
+  ThicketIcons.pets,
   Icons.wb_sunny,
-  Icons.local_florist,
+  ThicketIcons.plants,
 ];
 
 /// Backdrop colors for the preset avatars.
@@ -88,11 +89,7 @@ class ProfileAvatar extends StatelessWidget {
     return CircleAvatar(
       radius: size / 2,
       backgroundColor: p.ground2,
-      child: Icon(
-        Icons.person_outline_rounded,
-        color: p.inkFaint,
-        size: size * 0.55,
-      ),
+      child: Icon(ThicketIcons.person, color: p.inkFaint, size: size * 0.55),
     );
   }
 }

@@ -8,6 +8,7 @@ import '../widgets/primitives.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/settings_sections.dart';
 import 'edit_profile_screen.dart';
+import '../styles/thicket_icons.dart';
 
 /// Who you are signed in as, then every app setting.
 class AccountScreen extends StatefulWidget {
@@ -78,7 +79,7 @@ class _AccountScreenState extends State<AccountScreen> {
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right_rounded, size: 20, color: p.inkFaint),
+                Icon(ThicketIcons.chevron, size: 20, color: p.inkFaint),
               ],
             ),
             if (isAnonymous) ...[

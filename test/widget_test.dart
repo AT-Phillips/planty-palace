@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:planty_palace/main.dart';
+import 'package:planty_palace/screens/today_screen.dart';
 import 'package:planty_palace/widgets/main_bottom_nav_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -26,7 +26,7 @@ void main() {
     await advance(tester);
 
     expect(find.byType(MainBottomNavBar), findsOneWidget);
-    expect(find.widgetWithText(AppBar, 'Today'), findsOneWidget);
+    expect(find.byType(TodayScreen), findsOneWidget);
     expect(find.text('Add your first plant'), findsOneWidget);
   });
 }

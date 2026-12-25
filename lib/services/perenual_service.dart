@@ -1,6 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 
+import 'auth_service.dart';
 import 'species_library.dart';
 
 class PerenualSpeciesSummary {
@@ -125,6 +126,7 @@ class PerenualService {
   }
 
   Future<List<PerenualSpeciesSummary>> _searchPerenual(String query) async {
+    await AuthService.instance.ensureSignedIn();
     final result = await _callable('searchSpecies').call({'query': query});
     return [
       for (final entry in result.data as List)
@@ -137,6 +139,7 @@ class PerenualService {
       return (await SpeciesLibrary.load()).detail(id);
     }
     try {
+      await AuthService.instance.ensureSignedIn();
       final result = await _callable('fetchSpeciesDetail').call({'id': id});
       return PerenualSpeciesDetail.fromMap(
         Map<String, dynamic>.from(result.data as Map),

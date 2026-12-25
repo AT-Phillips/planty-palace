@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../styles/thicket_icons.dart';
 
 /// A care guide, listed on Explore and read in the InfoScreen. General,
 /// widely accepted houseplant advice, bundled so it works offline. Pests and
@@ -20,7 +21,7 @@ class Guide {
 const List<Guide> guides = [
   Guide(
     title: 'Watering basics',
-    icon: Icons.water_drop_outlined,
+    icon: ThicketIcons.water,
     summary: 'How much, how often, and how to tell when a plant is thirsty.',
     sections: [
       (
@@ -51,7 +52,7 @@ const List<Guide> guides = [
   ),
   Guide(
     title: 'Light & placement',
-    icon: Icons.wb_sunny_outlined,
+    icon: ThicketIcons.sun,
     summary: 'Reading the light in your home and matching plants to it.',
     sections: [
       (
@@ -81,7 +82,7 @@ const List<Guide> guides = [
   ),
   Guide(
     title: 'Repotting 101',
-    icon: Icons.yard_outlined,
+    icon: ThicketIcons.repot,
     summary: 'When to size up, and how to do it without shocking the plant.',
     sections: [
       (
@@ -110,7 +111,7 @@ const List<Guide> guides = [
   ),
   Guide(
     title: 'Humidity & temperature',
-    icon: Icons.thermostat_outlined,
+    icon: ThicketIcons.thermometer,
     summary: 'Keeping tropical plants comfortable indoors.',
     sections: [
       (
@@ -137,7 +138,7 @@ const List<Guide> guides = [
   ),
   Guide(
     title: 'Feeding & seasons',
-    icon: Icons.eco_outlined,
+    icon: ThicketIcons.sprout,
     summary: 'Fertilizing lightly and adjusting care through the year.',
     sections: [
       (

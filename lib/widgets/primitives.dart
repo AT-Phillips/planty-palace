@@ -17,6 +17,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../styles/app_theme.dart';
+import '../styles/thicket_icons.dart';
 import '../utils/haptics.dart';
 
 /// The app's radius scale. Using a scale (rather than a per-call-site number)
@@ -34,6 +35,36 @@ abstract final class AppRadius {
 
   /// Hero surfaces and modal sheets.
   static const double xl = 28;
+
+  /// Photos of plants, which are always cut like a leaf: round on two corners,
+  /// nearly pointed at the tip and the stem. [side] is the photo's short side.
+  static BorderRadius leaf(double side) {
+    final round = Radius.circular((side * 0.36).clamp(0, 72));
+    final point = Radius.circular((side * 0.07).clamp(3, 10));
+    return BorderRadius.only(
+      topLeft: round,
+      topRight: point,
+      bottomRight: round,
+      bottomLeft: point,
+    );
+  }
+
+  /// Buttons, search fields and segmented controls: the same leaf cut, small
+  /// enough to stay a control.
+  static const BorderRadius control = BorderRadius.only(
+    topLeft: Radius.circular(20),
+    topRight: Radius.circular(7),
+    bottomRight: Radius.circular(20),
+    bottomLeft: Radius.circular(7),
+  );
+
+  /// Something sitting just inside a [control].
+  static const BorderRadius controlInner = BorderRadius.only(
+    topLeft: Radius.circular(16),
+    topRight: Radius.circular(4),
+    bottomRight: Radius.circular(16),
+    bottomLeft: Radius.circular(4),
+  );
 
   static const BorderRadius smAll = BorderRadius.all(Radius.circular(sm));
   static const BorderRadius mdAll = BorderRadius.all(Radius.circular(md));
@@ -158,6 +189,7 @@ class AppRow extends StatelessWidget {
   /// *plant's name* rather than UI furniture - the editorial voice that
   /// separates content from chrome.
   final bool serifTitle;
+  final double titleSize;
 
   /// Renders the subtitle in italic - a species name under a plant name.
   final bool subtitleItalic;
@@ -175,6 +207,7 @@ class AppRow extends StatelessWidget {
     this.subtitle,
     this.subtitleUrgent = false,
     this.serifTitle = false,
+    this.titleSize = 16,
     this.subtitleItalic = false,
     this.trailing,
     this.onTap,
@@ -203,7 +236,7 @@ class AppRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style:
                       serifTitle
-                          ? AppTheme.plantNameStyle(context, size: 16)
+                          ? AppTheme.plantNameStyle(context, size: titleSize)
                           : TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
@@ -218,8 +251,8 @@ class AppRow extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 12.5,
-                      height: 1.25,
+                      fontSize: 13,
+                      height: 1.3,
                       fontStyle:
                           subtitleItalic ? FontStyle.italic : FontStyle.normal,
                       fontWeight:
@@ -234,7 +267,7 @@ class AppRow extends StatelessWidget {
           if (trailing != null) ...[Gap.sm, trailing!],
           if (chevron) ...[
             const SizedBox(width: 6),
-            Icon(Icons.chevron_right_rounded, size: 20, color: p.inkFaint),
+            Icon(ThicketIcons.chevron, size: 16, color: p.inkFaint),
           ],
         ],
       ),
@@ -302,7 +335,7 @@ class SegmentedTabs extends StatelessWidget {
           padding: const EdgeInsets.all(trough),
           decoration: BoxDecoration(
             color: p.ground2,
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: AppRadius.control,
           ),
           child: Stack(
             children: [
@@ -318,8 +351,8 @@ class SegmentedTabs extends StatelessWidget {
                 width: segmentWidth,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: p.card,
-                    borderRadius: BorderRadius.circular(999),
+                    color: p.isDark ? p.canopyLeaf : p.card,
+                    borderRadius: AppRadius.controlInner,
                     boxShadow: p.shadowLo,
                   ),
                 ),
@@ -495,7 +528,7 @@ class CircleAction extends StatelessWidget {
         child: Icon(
           icon,
           size: size * 0.47,
-          color: filled ? Colors.white : color,
+          color: filled ? context.palette.onAccent : color,
         ),
       ),
     );
@@ -589,7 +622,6 @@ class BottomAction extends StatelessWidget {
           child: FilledButton(
             onPressed: busy ? null : onPressed,
             style: FilledButton.styleFrom(
-              shape: const StadiumBorder(),
               padding: const EdgeInsets.symmetric(vertical: 15),
             ),
             child:

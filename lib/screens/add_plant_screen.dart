@@ -8,14 +8,16 @@ import '../services/perenual_service.dart';
 import '../services/plant_identifier_service.dart';
 import '../services/species_library.dart';
 import '../styles/app_theme.dart';
+import '../styles/thicket_icons.dart';
 import '../utils/app_page_route.dart';
-import '../widgets/top_bar.dart';
+import '../widgets/foliage.dart';
 import '../widgets/photo_picker.dart';
 import '../widgets/primitives.dart';
 import '../widgets/search_field.dart';
 import '../widgets/section_header.dart';
 import '../widgets/species_search_results.dart';
 import '../widgets/species_thumbnail.dart';
+import '../widgets/top_bar.dart';
 import 'plant_form_screen.dart';
 
 /// What was chosen: a species, and the photo used to identify it, if any.
@@ -28,6 +30,9 @@ const _common = [
   'Spathiphyllum wallisii',
   'Chlorophytum comosum',
   'Ficus lyrata',
+  'Zamioculcas zamiifolia',
+  'Crassula ovata',
+  'Ficus elastica',
 ];
 
 /// "Which plant is it?" - from a photo, or by name.
@@ -146,55 +151,64 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
     final p = context.palette;
     return ListView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.only(top: 8, bottom: 24),
+      padding: const EdgeInsets.fromLTRB(Gap.screen, 8, Gap.screen, 24),
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Gap.screen),
-          child: AppCard(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  "Not sure what it's called?",
-                  style: AppTheme.plantNameStyle(context, size: 19),
+        CanopyPanel(
+          padding: const EdgeInsets.fromLTRB(22, 22, 22, 22),
+          borderRadius: AppRadius.leaf(130),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Not sure what it is?',
+                style: AppTheme.plantNameStyle(
+                  context,
+                  size: 23,
+                ).copyWith(color: p.onCanopy),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Take a clear photo of a leaf or flower and Thicket will look '
+                'for a match.',
+                style: TextStyle(
+                  fontSize: 14.5,
+                  height: 1.45,
+                  color: p.onCanopySoft,
                 ),
-                const SizedBox(height: 5),
-                Text(
-                  'Take a clear photo of a leaf or flower and Thicket will '
-                  'look for a match.',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    height: 1.45,
-                    color: p.inkSoft,
+              ),
+              const SizedBox(height: 18),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  FilledButton.icon(
+                    onPressed: () => _takePhoto(ImageSource.camera),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: p.onCanopy,
+                      foregroundColor: p.canopy,
+                    ),
+                    icon: const Icon(ThicketIcons.camera, size: 20),
+                    label: const Text('Take a photo'),
                   ),
-                ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: () => _takePhoto(ImageSource.camera),
-                  icon: const Icon(Icons.camera_alt_outlined, size: 20),
-                  label: const Text('Take a photo'),
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  onPressed: () => _takePhoto(ImageSource.gallery),
-                  icon: const Icon(Icons.photo_library_outlined, size: 20),
-                  label: const Text('Choose from library'),
-                ),
-              ],
-            ),
+                  OutlinedButton.icon(
+                    onPressed: () => _takePhoto(ImageSource.gallery),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: p.onCanopy,
+                      backgroundColor: p.canopy,
+                      side: BorderSide(color: p.onCanopySoft),
+                    ),
+                    icon: const Icon(ThicketIcons.gallery, size: 20),
+                    label: const Text('Library'),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
         if (_suggested.isNotEmpty) ...[
-          const Padding(
-            padding: EdgeInsets.fromLTRB(Gap.screen, 26, Gap.screen, 0),
-            child: SectionHeader('Common houseplants'),
-          ),
-          for (final s in _suggested)
-            SpeciesRow(
-              species: s,
-              onTap: () => _choose(s.scientificName, s.commonName),
-            ),
+          const SizedBox(height: 28),
+          const SectionHeader('Common houseplants'),
+          _CommonPlants(_suggested, onSelect: _choose),
         ],
       ],
     );
@@ -210,7 +224,7 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
           child: Row(
             children: [
               ClipRRect(
-                borderRadius: AppRadius.mdAll,
+                borderRadius: AppRadius.leaf(96),
                 child: Image.file(
                   _photo!,
                   width: 96,
@@ -342,7 +356,7 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
                           Gap.screen,
                           12,
                         ),
-                        leading: const IconTile(Icons.edit_outlined, size: 48),
+                        leading: const IconTile(ThicketIcons.edit, size: 48),
                         title: 'Use "$query"',
                         subtitle:
                             "Not listed? Add it and set its care yourself",
@@ -356,6 +370,62 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The usual suspects as pictures, so they can be spotted by eye.
+class _CommonPlants extends StatelessWidget {
+  final List<PerenualSpeciesSummary> species;
+  final void Function(String species, String? commonName) onSelect;
+
+  const _CommonPlants(this.species, {required this.onSelect});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        final large = MediaQuery.textScalerOf(context).scale(14) > 19;
+        final columns = large ? 2 : 3;
+        final width = (box.maxWidth - 14 * (columns - 1)) / columns;
+        return Wrap(
+          spacing: 14,
+          runSpacing: 18,
+          children: [
+            for (final s in species)
+              SizedBox(
+                width: width,
+                child: Semantics(
+                  button: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onSelect(s.scientificName, s.commonName),
+                    child: Column(
+                      children: [
+                        SpeciesThumbnail(
+                          scientificName: s.scientificName,
+                          size: width,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          s.commonName ?? s.scientificName,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            height: 1.25,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

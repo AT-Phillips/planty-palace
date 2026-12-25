@@ -18,6 +18,9 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return AppBar(
       toolbarHeight: 64,
+      // Lines the title up with the page below it, or tucks it by the arrow.
+      titleSpacing:
+          ModalRoute.of(context)?.impliesAppBarDismissal ?? false ? 0 : 20,
       title: Text(title),
       actions: actions,
       backgroundColor: context.palette.ground,

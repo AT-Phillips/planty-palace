@@ -98,6 +98,9 @@ List<Garden> sampleGardens() => [
 ];
 
 class FakePlantRepository extends PlantRepository {
+  /// Set to hold the server's answer back, as a poor signal would.
+  Future<void>? slowServer;
+
   FakePlantRepository({List<Plant>? plants, List<Garden>? gardens})
     : plants = plants ?? samplePlants(),
       gardens = gardens ?? sampleGardens(),
@@ -135,15 +138,19 @@ class FakePlantRepository extends PlantRepository {
   }
 
   @override
-  Future<({List<Garden> spaces, List<Plant> plants})> getHubSnapshot() async {
+  Future<({List<Garden> spaces, List<Plant> plants})> getHubSnapshot({
+    bool saved = false,
+  }) async {
+    if (!saved && slowServer != null) await slowServer;
     _guard();
     return (spaces: List.of(gardens), plants: List.of(plants));
   }
 
   @override
   Future<List<({String logId, String plantId, CareKind kind})>> getCareSince(
-    DateTime since,
-  ) async {
+    DateTime since, {
+    bool saved = false,
+  }) async {
     _guard();
     return List.of(log);
   }
@@ -162,7 +169,7 @@ class FakePlantRepository extends PlantRepository {
 
   @override
   ({List<String> logIds, Future<void> done}) recordCare(
-    List<({String plantId, CareKind kind})> items,
+    List<({String plantId, CareKind kind, List<int>? gaps})> items,
     DateTime at,
   ) {
     final ids = [for (final _ in items) 'log${_nextLog++}'];
@@ -180,7 +187,15 @@ class FakePlantRepository extends PlantRepository {
       );
     }
     for (var i = 0; i < items.length; i++) {
-      _set(items[i].kind.withPerformed(plant(items[i].plantId), at));
+      final map =
+          items[i].kind.withPerformed(plant(items[i].plantId), at).toMap();
+      if (items[i].gaps case final gaps?) {
+        map['gaps'] = {
+          ...plant(items[i].plantId).gaps,
+          items[i].kind.name: gaps,
+        };
+      }
+      _set(Plant.fromMap(map, id: items[i].plantId));
       log.insert(0, (
         logId: ids[i],
         plantId: items[i].plantId,
@@ -196,9 +211,26 @@ class FakePlantRepository extends PlantRepository {
     for (final u in items) {
       final map = plant(u.plantId).toMap();
       map[u.kind.lastPerformedField] = u.previous;
+      map['gaps'] = u.gaps;
       _set(Plant.fromMap(map, id: u.plantId));
       log.removeWhere((l) => l.logId == u.logId);
     }
+  }
+
+  @override
+  Future<void> setInterval(String plantId, CareKind kind, int days) async {
+    calls.add('setInterval:$plantId/${kind.name}:$days');
+    final map = plant(plantId).toMap()..[kind.intervalField] = days;
+    map['gaps'] = {...plant(plantId).gaps}..remove(kind.name);
+    _set(Plant.fromMap(map, id: plantId));
+  }
+
+  @override
+  Future<void> clearGaps(String plantId, CareKind kind) async {
+    calls.add('clearGaps:$plantId/${kind.name}');
+    final map = plant(plantId).toMap();
+    map['gaps'] = {...plant(plantId).gaps}..remove(kind.name);
+    _set(Plant.fromMap(map, id: plantId));
   }
 
   @override

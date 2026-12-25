@@ -2,6 +2,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
+import 'auth_service.dart';
 import 'location_preferences.dart';
 
 class WeatherInfo {
@@ -40,6 +41,7 @@ class WeatherService {
       final coordinates = await _resolveCoordinates(ask: ask);
       if (coordinates == null) return null;
 
+      await AuthService.instance.ensureSignedIn();
       final result = await FirebaseFunctions.instance
           .httpsCallable('fetchWeather')
           .call({'lat': coordinates.$1, 'lon': coordinates.$2});

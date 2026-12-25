@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../models/plant.dart';
 import '../services/photo_storage_service.dart';
+import '../services/species_library.dart';
+import 'primitives.dart';
+import 'species_photo.dart';
 
 /// Shows a plant's photo, resolving it the same way regardless of whether
 /// it's already cached locally or just synced in from another device:
@@ -23,7 +26,11 @@ class PlantThumbnail extends StatefulWidget {
   final double? width;
   final double? height;
 
-  final BorderRadius borderRadius;
+  /// A leaf's corners, unless given.
+  final BorderRadius? borderRadius;
+
+  /// Loads the sharper copy of a library photo, for a full-width picture.
+  final bool sharp;
 
   const PlantThumbnail({
     super.key,
@@ -31,7 +38,8 @@ class PlantThumbnail extends StatefulWidget {
     this.size = 50,
     this.width,
     this.height,
-    this.borderRadius = const BorderRadius.all(Radius.circular(12)),
+    this.borderRadius,
+    this.sharp = false,
   });
 
   @override
@@ -81,67 +89,80 @@ class _PlantThumbnailState extends State<PlantThumbnail> {
     final w = widget.width ?? widget.size;
     final h = widget.height ?? widget.size;
 
-    return ClipRRect(
-      borderRadius: widget.borderRadius,
-      child: SizedBox(
-        width: w,
-        height: h,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            // Decode budget: the tile's real on-screen size in device pixels.
-            // Without this, a full-resolution camera photo (~4000x3000) is
-            // decoded in full for a ~150px tile - roughly 48MB of memory and a
-            // visible stall per image. Capped so an unbounded constraint (a
-            // full-bleed hero) can't fall back to full resolution.
-            final dpr = MediaQuery.devicePixelRatioOf(context);
-            final targetWidth =
-                constraints.maxWidth.isFinite
-                    ? (constraints.maxWidth * dpr).round().clamp(64, 2048)
-                    : 1080;
+    return SizedBox(
+      width: w,
+      height: h,
+      child: LayoutBuilder(
+        builder:
+            (context, box) => ClipRRect(
+              borderRadius:
+                  widget.borderRadius ??
+                  AppRadius.leaf(box.biggest.shortestSide),
+              child: _picture(context, box),
+            ),
+      ),
+    );
+  }
 
-            return FutureBuilder<File?>(
-              future: _resolvedFile,
-              builder: (context, snapshot) {
-                // A lush botanical gradient always sits underneath - so a plant
-                // with no photo (or one still resolving) reads as an
-                // intentional, designed tile rather than an empty square.
-                final placeholder = BotanicalPlaceholder(seed: _seed);
+  Widget _picture(BuildContext context, BoxConstraints constraints) {
+    // Decode budget: the tile's real on-screen size in device pixels.
+    // Without this, a full-resolution camera photo (~4000x3000) is
+    // decoded in full for a ~150px tile - roughly 48MB of memory and a
+    // visible stall per image. Capped so an unbounded constraint (a
+    // full-bleed hero) can't fall back to full resolution.
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final targetWidth =
+        constraints.maxWidth.isFinite
+            ? (constraints.maxWidth * dpr).round().clamp(64, 2048)
+            : 1080;
 
-                if (snapshot.connectionState != ConnectionState.done) {
-                  return placeholder;
-                }
-                final file = snapshot.data;
-                if (file == null) return placeholder;
+    return FutureBuilder<File?>(
+      future: _resolvedFile,
+      builder: (context, snapshot) {
+        // Until it has a photo of its own a plant shows its species'
+        // picture, or failing that a green gradient.
+        final species = widget.plant.species;
+        final placeholder =
+            SpeciesLibrary.ready?.photo(species) != null ||
+                    (widget.plant.speciesImageUrl ?? '').isNotEmpty
+                ? SpeciesPicture(
+                  name: species,
+                  imageUrl: widget.plant.speciesImageUrl,
+                  sharp: widget.sharp,
+                )
+                : BotanicalPlaceholder(seed: _seed);
 
-                // Photo fades in over the gradient once resolved.
-                return Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    placeholder,
-                    Image.file(
-                      file,
-                      fit: BoxFit.cover,
-                      cacheWidth: targetWidth,
-                      filterQuality: FilterQuality.low,
-                      gaplessPlayback: true,
-                      frameBuilder: (_, child, frame, wasSync) {
-                        if (wasSync) return child;
-                        return AnimatedOpacity(
-                          opacity: frame == null ? 0 : 1,
-                          duration: const Duration(milliseconds: 260),
-                          curve: Curves.easeOut,
-                          child: child,
-                        );
-                      },
-                      errorBuilder: (_, __, ___) => placeholder,
-                    ),
-                  ],
+        if (snapshot.connectionState != ConnectionState.done) {
+          return placeholder;
+        }
+        final file = snapshot.data;
+        if (file == null) return placeholder;
+
+        // Photo fades in over the gradient once resolved.
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            placeholder,
+            Image.file(
+              file,
+              fit: BoxFit.cover,
+              cacheWidth: targetWidth,
+              filterQuality: FilterQuality.low,
+              gaplessPlayback: true,
+              frameBuilder: (_, child, frame, wasSync) {
+                if (wasSync) return child;
+                return AnimatedOpacity(
+                  opacity: frame == null ? 0 : 1,
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOut,
+                  child: child,
                 );
               },
-            );
-          },
-        ),
-      ),
+              errorBuilder: (_, __, ___) => placeholder,
+            ),
+          ],
+        );
+      },
     );
   }
 

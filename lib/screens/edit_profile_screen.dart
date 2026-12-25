@@ -5,13 +5,16 @@ import '../services/auth_service.dart';
 import '../services/photo_storage_service.dart';
 import '../services/plant_store.dart';
 import '../styles/app_theme.dart';
+import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_dialogs.dart';
+import '../widgets/foliage.dart';
 import '../widgets/top_bar.dart';
 import '../widgets/inset_group.dart';
 import '../widgets/photo_picker.dart';
 import '../widgets/primitives.dart';
 import '../widgets/profile_avatar.dart';
 import 'main_shell.dart';
+import '../styles/thicket_icons.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -55,6 +58,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         displayName: _nameController.text.trim(),
       );
       if (!mounted) return;
+      setState(() {});
       showAppSnack(context, 'Name updated');
     } catch (e) {
       if (!mounted) return;
@@ -90,11 +94,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> _selectPreset(int index) async {
-    await AuthService.instance.updateProfile(
-      photoUrl: presetAvatarValue(index),
-    );
-    if (!mounted) return;
-    setState(() {});
+    try {
+      await AuthService.instance.updateProfile(
+        photoUrl: presetAvatarValue(index),
+      );
+      if (mounted) setState(() {});
+    } catch (e) {
+      if (mounted) showAppSnack(context, authErrorMessage(e), error: true);
+    }
   }
 
   // --- Account --------------------------------------------------------------
@@ -286,108 +293,187 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   // --- Sections -------------------------------------------------------------
 
-  Widget _avatarSection() {
+  /// The picture, name and email on the canopy, like the top of Today.
+  Widget _header() {
     final p = context.palette;
-    final currentPhoto = AuthService.instance.photoUrl;
-    final selectedPreset = presetAvatarIndex(currentPhoto);
-
-    return AppCard(
-      radius: AppRadius.xl,
-      padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
-      child: Column(
+    return CanopyPanel(
+      borderRadius: AppRadius.leaf(200),
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
+      child: Row(
         children: [
-          SizedBox(
-            width: 104,
-            height: 104,
-            child:
-                _isUploadingPhoto
-                    ? const Center(child: CircularProgressIndicator.adaptive())
-                    : ProfileAvatar(photoUrl: currentPhoto, size: 104),
-          ),
-          Gap.lg,
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.camera_alt_outlined, size: 18),
-                  label: const Text('Camera'),
-                  onPressed: () => _pickPhoto(ImageSource.camera),
-                ),
+          Semantics(
+            container: true,
+            excludeSemantics: true,
+            button: true,
+            label: 'Change picture',
+            onTap: _isUploadingPhoto ? null : _changePicture,
+            child: GestureDetector(
+              onTap: _isUploadingPhoto ? null : _changePicture,
+              child: SizedBox(
+                width: 88,
+                height: 88,
+                child:
+                    _isUploadingPhoto
+                        ? const Center(
+                          child: CircularProgressIndicator.adaptive(),
+                        )
+                        : Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            ProfileAvatar(
+                              photoUrl: AuthService.instance.photoUrl,
+                              size: 88,
+                            ),
+                            Positioned(
+                              right: -4,
+                              bottom: -4,
+                              child: Container(
+                                width: 32,
+                                height: 32,
+                                decoration: BoxDecoration(
+                                  color: p.onCanopy,
+                                  borderRadius: AppRadius.leaf(32),
+                                ),
+                                child: Icon(
+                                  ThicketIcons.camera,
+                                  size: 18,
+                                  color: p.canopy,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.photo_library_outlined, size: 18),
-                  label: const Text('Gallery'),
-                  onPressed: () => _pickPhoto(ImageSource.gallery),
-                ),
-              ),
-            ],
-          ),
-          Gap.lg,
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              'OR CHOOSE AN ICON',
-              style: AppTheme.sectionLabelStyle(context),
             ),
           ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (var i = 0; i < presetAvatarIcons.length; i++)
-                GestureDetector(
-                  onTap: () => _selectPreset(i),
-                  // The selected icon gets a fern ring - previously there was
-                  // no indication of which preset was in use.
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    padding: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color:
-                            selectedPreset == i ? p.fern : Colors.transparent,
-                        width: 2.5,
-                      ),
-                    ),
-                    child: ProfileAvatar(
-                      photoUrl: presetAvatarValue(i),
-                      size: 42,
-                    ),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  AuthService.instance.displayName?.isNotEmpty == true
+                      ? AuthService.instance.displayName!
+                      : 'Guest',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.plantNameStyle(
+                    context,
+                    size: 24,
+                  ).copyWith(color: p.onCanopy),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  AuthService.instance.isAnonymous
+                      ? 'Not backed up yet'
+                      : AuthService.instance.email ?? 'Signed in',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    color: p.onCanopy.withValues(alpha: 0.8),
                   ),
                 ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
+  /// Take one, choose one, or use one of the drawn pictures.
+  Future<void> _changePicture() async {
+    final chosen = await showAppSheet<Object>(
+      context,
+      builder: (context) {
+        final current = presetAvatarIndex(AuthService.instance.photoUrl);
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(Gap.screen, 4, Gap.screen, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Your picture',
+                style: AppTheme.plantNameStyle(context, size: 22),
+              ),
+              Gap.lg,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  for (var i = 0; i < presetAvatarIcons.length; i++)
+                    GestureDetector(
+                      onTap: () => Navigator.pop(context, i),
+                      child: Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color:
+                                current == i
+                                    ? context.palette.fern
+                                    : Colors.transparent,
+                            width: 2.5,
+                          ),
+                        ),
+                        child: ProfileAvatar(
+                          photoUrl: presetAvatarValue(i),
+                          size: 46,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              Gap.lg,
+              Row(
+                children: [
+                  for (final (source, icon, label) in [
+                    (ImageSource.camera, ThicketIcons.camera, 'Take photo'),
+                    (ImageSource.gallery, ThicketIcons.gallery, 'Choose photo'),
+                  ]) ...[
+                    if (source == ImageSource.gallery)
+                      const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        icon: Icon(icon, size: 18),
+                        label: Text(label, textAlign: TextAlign.center),
+                        onPressed: () => Navigator.pop(context, source),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    if (!mounted) return;
+    if (chosen is int) await _selectPreset(chosen);
+    if (chosen is ImageSource) await _pickPhoto(chosen);
+  }
+
   Widget _nameSection() {
-    return AppCard(
-      padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              controller: _nameController,
-              textCapitalization: TextCapitalization.words,
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _saveName(),
-              decoration: const InputDecoration(labelText: 'Display name'),
-            ),
-          ),
-          const SizedBox(width: 10),
-          CircleAction(
-            icon: Icons.check_rounded,
-            color: context.palette.fern,
-            filled: true,
-            tooltip: 'Save name',
-            onTap: _saveName,
-          ),
-        ],
+    return TextField(
+      controller: _nameController,
+      textCapitalization: TextCapitalization.words,
+      textInputAction: TextInputAction.done,
+      onSubmitted: (_) => _saveName(),
+      onChanged: (_) => setState(() {}),
+      decoration: InputDecoration(
+        labelText: 'Your name',
+        suffixIcon:
+            _nameController.text.trim() ==
+                    (AuthService.instance.displayName ?? '')
+                ? null
+                : Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: TextButton(
+                    onPressed: _saveName,
+                    child: const Text('Save'),
+                  ),
+                ),
       ),
     );
   }
@@ -395,15 +481,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Widget _anonymousSection() {
     final p = context.palette;
 
-    return AppCard(
-      radius: AppRadius.xl,
-      padding: const EdgeInsets.all(18),
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             _signingIn ? 'Sign in' : 'Back up your plants',
-            style: AppTheme.plantNameStyle(context, size: 19),
+            style: AppTheme.plantNameStyle(context, size: 22),
           ),
           const SizedBox(height: 6),
           Text(
@@ -487,12 +572,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             if (AuthService.instance.email != null)
               InsetRow(
                 icon: Icons.lock_outline,
-                title: 'Change Password',
+                title: 'Change password',
                 onTap: _changePassword,
               ),
             InsetRow(
               icon: Icons.logout,
-              title: 'Sign Out',
+              title: 'Sign out',
               onTap: _signOut,
               showChevron: false,
             ),
@@ -503,9 +588,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           margin: EdgeInsets.zero,
           children: [
             InsetRow(
-              icon: Icons.delete_forever_outlined,
+              icon: ThicketIcons.trash,
               iconColor: scheme.error,
-              title: 'Delete Account',
+              title: 'Delete account',
               titleColor: scheme.error,
               showChevron: false,
               onTap: _isSubmitting ? null : _deleteAccount,
@@ -526,8 +611,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Gap.screen, 16, Gap.screen, 32),
         children: [
-          _avatarSection(),
-          Gap.md,
+          _header(),
+          Gap.lg,
           _nameSection(),
           Gap.lg,
           if (isAnonymous) _anonymousSection() else _accountManagementSection(),

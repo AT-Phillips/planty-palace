@@ -89,6 +89,14 @@ flutter:
     - assets/fonts/
     # Bundled plant care data - see tool/species/build.py.
     - assets/data/
+    # A photo per species - see tool/species/photos.py.
+    - assets/species/
+
+  # Drawn in tool/icons/build.py.
+  fonts:
+    - family: ThicketIcons
+      fonts:
+        - asset: assets/fonts/ThicketIcons.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

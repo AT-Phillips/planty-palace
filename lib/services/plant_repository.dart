@@ -20,6 +20,7 @@ typedef CareUndo =
       String logId,
       String? previous,
       String? snoozedUntil,
+      Map<String, List<int>> gaps,
     });
 
 /// Firestore-backed replacement for the old local-SQLite DatabaseHelper.
@@ -139,8 +140,17 @@ class PlantRepository {
   }
 
   /// Every plant plus the Spaces they live in.
-  Future<({List<Garden> spaces, List<Plant> plants})> getHubSnapshot() async {
-    final results = await Future.wait([_gardens.get(), _plants.get()]);
+  ///
+  /// With [saved], only what this phone already has, which is immediate.
+  /// Otherwise Firestore asks the server first, and without a signal takes
+  /// some ten seconds to give up and use the same copy.
+  Future<({List<Garden> spaces, List<Plant> plants})> getHubSnapshot({
+    bool saved = false,
+  }) async {
+    final from = GetOptions(
+      source: saved ? Source.cache : Source.serverAndCache,
+    );
+    final results = await Future.wait([_gardens.get(from), _plants.get(from)]);
 
     final spaces =
         results[0].docs.map((d) => Garden.fromMap(d.data(), id: d.id)).toList()
@@ -155,13 +165,13 @@ class PlantRepository {
 
   /// Care recorded since [since], newest first.
   Future<List<({String logId, String plantId, CareKind kind})>> getCareSince(
-    DateTime since,
-  ) async {
-    final snapshot =
-        await _careLog
-            .where('wateredAt', isGreaterThanOrEqualTo: since.toIso8601String())
-            .orderBy('wateredAt', descending: true)
-            .get();
+    DateTime since, {
+    bool saved = false,
+  }) async {
+    final snapshot = await _careLog
+        .where('wateredAt', isGreaterThanOrEqualTo: since.toIso8601String())
+        .orderBy('wateredAt', descending: true)
+        .get(GetOptions(source: saved ? Source.cache : Source.serverAndCache));
     return [
       for (final d in snapshot.docs)
         (
@@ -195,7 +205,7 @@ class PlantRepository {
   /// entry, together. The entry ids come back at once, before the write lands,
   /// so an undo is possible even offline.
   ({List<String> logIds, Future<void> done}) recordCare(
-    List<({String plantId, CareKind kind})> items,
+    List<({String plantId, CareKind kind, List<int>? gaps})> items,
     DateTime at,
   ) {
     final stamp = at.toIso8601String();
@@ -205,10 +215,11 @@ class PlantRepository {
     for (var start = 0; start < items.length; start += 200) {
       final batch = _db.batch();
       for (var i = start; i < items.length && i < start + 200; i++) {
-        final (:plantId, :kind) = items[i];
+        final (:plantId, :kind, :gaps) = items[i];
         batch.update(_plants.doc(plantId), {
           kind.lastPerformedField: stamp,
           'snoozes.${kind.name}': FieldValue.delete(),
+          if (gaps != null) 'gaps.${kind.name}': gaps,
         });
         batch.set(logs[i], {
           'plantId': plantId,
@@ -230,6 +241,7 @@ class PlantRepository {
       for (final u in items.skip(start).take(200)) {
         batch.update(_plants.doc(u.plantId), {
           u.kind.lastPerformedField: u.previous,
+          'gaps.${u.kind.name}': u.gaps[u.kind.name] ?? FieldValue.delete(),
           if (u.snoozedUntil != null) 'snoozes.${u.kind.name}': u.snoozedUntil,
         });
         batch.delete(_careLog.doc(u.logId));
@@ -238,13 +250,23 @@ class PlantRepository {
     }
   }
 
+  Future<void> setInterval(String plantId, CareKind kind, int days) =>
+      _plants.doc(plantId).update({
+        kind.intervalField: days,
+        'gaps.${kind.name}': FieldValue.delete(),
+      });
+
+  /// Forgets how often [kind] has been done, so it starts learning again.
+  Future<void> clearGaps(String plantId, CareKind kind) =>
+      _plants.doc(plantId).update({'gaps.${kind.name}': FieldValue.delete()});
+
   Future<void> setSnoozes(String plantId, Map<String, String> snoozes) =>
       _plants.doc(plantId).update({'snoozes': snoozes});
 
   /// Deletes a plant and everything hanging off it.
   ///
-  /// The three subcollection reads run concurrently, and every delete is
-  /// committed as a single atomic [WriteBatch]. Previously each document was
+  /// The three subcollection reads run concurrently, and the deletes are
+  /// committed in as few [WriteBatch]es as possible. Previously each document was
   /// deleted in its own sequential round trip, which was slow for a plant
   /// with any history and - worse - left orphaned care logs, photos, and
   /// journal entries behind if the app was killed partway through.
@@ -255,14 +277,18 @@ class PlantRepository {
       _journal(id).get(),
     ]);
 
-    final batch = _db.batch();
-    for (final snapshot in results) {
-      for (final doc in snapshot.docs) {
-        batch.delete(doc.reference);
-      }
+    // Firestore allows 500 writes per batch, which years of watering can pass.
+    // The plant itself goes last, so an interrupted delete can be repeated.
+    final docs = [
+      for (final snapshot in results)
+        for (final doc in snapshot.docs) doc.reference,
+      _plants.doc(id),
+    ];
+    for (var start = 0; start < docs.length; start += 400) {
+      final batch = _db.batch();
+      docs.skip(start).take(400).forEach(batch.delete);
+      await _settled(batch.commit());
     }
-    batch.delete(_plants.doc(id));
-    await _settled(batch.commit());
 
     // Storage objects live outside Firestore, so they can't join the batch.
     // Done after the commit: a leftover image file is harmless, whereas a

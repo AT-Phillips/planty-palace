@@ -1,5 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
+import 'auth_service.dart';
+
 class PestDiseaseInfo {
   final int id;
   final String commonName;
@@ -49,6 +51,7 @@ class PestDiseaseService {
     if (query.trim().isEmpty) return [];
 
     try {
+      await AuthService.instance.ensureSignedIn();
       final result = await _functions.httpsCallable('searchPestsDiseases').call(
         {'query': query},
       );

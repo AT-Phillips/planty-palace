@@ -4,14 +4,16 @@ import 'package:flutter/material.dart';
 
 import '../services/perenual_service.dart';
 import '../services/species_cache_service.dart';
+import '../services/species_library.dart';
 import '../services/wikimedia_image_service.dart';
 import '../styles/app_theme.dart';
 import '../utils/care_kind.dart';
-import '../widgets/top_bar.dart';
-import '../widgets/plant_thumbnail.dart';
+import '../widgets/care_notes.dart';
+import '../widgets/photo_page.dart';
 import '../widgets/primitives.dart';
 import '../widgets/section_header.dart';
 import '../widgets/species_facts.dart';
+import '../widgets/species_photo.dart';
 import '../widgets/wishlist_button.dart';
 import 'main_shell.dart';
 
@@ -60,7 +62,10 @@ class _SpeciesDetailScreenState extends State<SpeciesDetailScreen> {
       _loading = false;
       if (given != null && given.isNotEmpty) _imageUrl = given;
     });
-    if (_imageUrl == null) await _findImage();
+    if (_imageUrl == null &&
+        SpeciesLibrary.ready?.photo(_species.scientificName) == null) {
+      await _findImage();
+    }
   }
 
   Future<void> _findImage() async {
@@ -82,19 +87,33 @@ class _SpeciesDetailScreenState extends State<SpeciesDetailScreen> {
     final common = _species.commonName ?? detail?.commonName;
     final days = detail?.wateringIntervalDays;
 
-    return Scaffold(
-      appBar: TopBar(
-        title: '',
-        actions: [
-          WishlistButton(
-            scientificName: _species.scientificName,
-            commonName: common,
-            imageUrl: _credit == null ? _imageUrl : null,
-          ),
-          const SizedBox(width: 8),
-        ],
+    final library = SpeciesLibrary.ready?.photo(_species.scientificName);
+    final credit = library?.credit ?? _credit;
+
+    return PhotoPage(
+      photo: SpeciesPicture(
+        name: _species.scientificName,
+        imageUrl: _imageUrl,
+        sharp: true,
       ),
-      bottomNavigationBar: BottomAction(
+      // The licences ask for the photographer to be named.
+      caption: credit == null ? null : 'Photo: $credit',
+      title: common ?? _species.scientificName,
+      subtitle:
+          common == null
+              ? null
+              : Text(
+                _species.scientificName,
+                style: AppTheme.speciesStyle(context, size: 15),
+              ),
+      actions: [
+        WishlistButton(
+          scientificName: _species.scientificName,
+          commonName: common,
+          imageUrl: _credit == null ? _imageUrl : null,
+        ),
+      ],
+      bottomBar: BottomAction(
         label: 'Add to my plants',
         onPressed:
             () => MainShell.of(context)?.addPlant(
@@ -105,118 +124,46 @@ class _SpeciesDetailScreenState extends State<SpeciesDetailScreen> {
               ),
             ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(Gap.screen, 0, Gap.screen, 28),
-        children: [
-          ClipRRect(
-            borderRadius: AppRadius.lgAll,
-            child: SizedBox(
-              height: 220,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  BotanicalPlaceholder(seed: _species.scientificName.hashCode),
-                  if (_imageUrl != null)
-                    Image.network(
-                      _imageUrl!,
-                      fit: BoxFit.cover,
-                      cacheWidth: 1080,
-                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                    ),
-                ],
-              ),
+      children: [
+        if (_loading)
+          const Padding(
+            padding: EdgeInsets.only(top: 40),
+            child: Center(child: CircularProgressIndicator.adaptive()),
+          )
+        else if (detail == null) ...[
+          AppCard(
+            flat: true,
+            bordered: true,
+            child: Text(
+              "There's no care information for this one yet. You can still "
+              'add it and set your own schedule.',
+              style: TextStyle(fontSize: 14, height: 1.5, color: p.inkSoft),
             ),
           ),
-          if (_credit != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                'Photo: $_credit',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11, color: p.inkFaint),
-              ),
-            ),
-          Gap.md,
-          Text(
-            common ?? _species.scientificName,
-            style: AppTheme.plantNameStyle(context, size: 26),
-          ),
-          if (common != null) ...[
-            const SizedBox(height: 3),
-            Text(
-              _species.scientificName,
-              style: AppTheme.speciesStyle(context, size: 14.5),
-            ),
-          ],
-          if (_loading)
-            const Padding(
-              padding: EdgeInsets.only(top: 40),
-              child: Center(child: CircularProgressIndicator.adaptive()),
-            )
-          else if (detail == null) ...[
-            Gap.lg,
-            AppCard(
-              flat: true,
-              bordered: true,
-              child: Text(
-                "There's no care information for this one yet. You can still "
-                'add it and set your own schedule.',
-                style: TextStyle(fontSize: 14, height: 1.5, color: p.inkSoft),
-              ),
-            ),
-          ] else ...[
-            if (days != null || detail.careInstructions.isNotEmpty) ...[
-              Gap.lg,
-              const SectionHeader('Care'),
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (days != null)
-                      Row(
-                        children: [
-                          const IconTile(Icons.water_drop_outlined),
-                          Gap.md,
-                          Expanded(
-                            child: Text(
-                              'Water about '
-                              '${intervalLabel(days).toLowerCase()}',
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    if (days != null && detail.careInstructions.isNotEmpty)
-                      Gap.md,
-                    if (detail.careInstructions.isNotEmpty)
-                      Text(
-                        detail.careInstructions,
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          height: 1.6,
-                          color: p.inkSoft,
-                        ),
-                      ),
-                  ],
+        ] else ...[
+          if (days != null || detail.careInstructions.isNotEmpty) ...[
+            const SectionHeader('Care'),
+            if (days != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Text(
+                  'Water about ${intervalLabel(days).toLowerCase()}',
+                  style: AppTheme.plantNameStyle(context, size: 18),
                 ),
               ),
-            ],
-            Gap.lg,
-            const SectionHeader('About'),
-            SpeciesFacts(
-              description: detail.description,
-              family: detail.family,
-              origin: detail.origin,
-              toxicToPets: detail.poisonousToPets,
-              toxicToHumans: detail.poisonousToHumans,
-            ),
+            CareNotes(detail.careInstructions),
           ],
+          Gap.lg,
+          const SectionHeader('About'),
+          SpeciesFacts(
+            description: detail.description,
+            family: detail.family,
+            origin: detail.origin,
+            toxicToPets: detail.poisonousToPets,
+            toxicToHumans: detail.poisonousToHumans,
+          ),
         ],
-      ),
+      ],
     );
   }
 }

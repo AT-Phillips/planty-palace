@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../styles/app_theme.dart';
+import '../styles/thicket_icons.dart';
 import '../utils/haptics.dart';
 
 /// The tab bar: Today, Plants, the central Add button, Diagnose and Explore.
 /// Add is an action, not a tab, so it never changes [selectedIndex].
 ///
-/// Deliberately a "dark anchor" bar - [Palette.nav] is a dark tone in *both*
-/// light and dark themes, so the bar stays a fixed, brand-consistent anchor
-/// rather than flipping light when the rest of the app does.
+/// The same deep green as the panel at the top of Today, in light and dark
+/// mode alike, so the two frame the page between them.
 class MainBottomNavBar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onTap;
@@ -36,16 +36,7 @@ class MainBottomNavBar extends StatelessWidget {
     // their size when the phone's text is enlarged.
     return MediaQuery.withNoTextScaling(
       child: Container(
-        decoration: BoxDecoration(
-          color: p.nav,
-          boxShadow: const [
-            BoxShadow(
-              color: Colors.black26,
-              blurRadius: 12,
-              offset: Offset(0, -2),
-            ),
-          ],
-        ),
+        decoration: BoxDecoration(color: p.canopy),
         child: SafeArea(
           top: false,
           child: SizedBox(
@@ -55,27 +46,27 @@ class MainBottomNavBar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 _NavItem(
-                  icon: Icons.check_circle_outline_rounded,
+                  icon: ThicketIcons.today,
                   label: 'Today',
                   selected: selectedIndex == 0,
                   badge: dueCount,
                   onTap: () => _tap(0),
                 ),
                 _NavItem(
-                  icon: Icons.local_florist_outlined,
+                  icon: ThicketIcons.plants,
                   label: 'Plants',
                   selected: selectedIndex == 1,
                   onTap: () => _tap(1),
                 ),
                 _AddNavItem(onTap: onAdd),
                 _NavItem(
-                  icon: Icons.healing_outlined,
+                  icon: ThicketIcons.diagnose,
                   label: 'Diagnose',
                   selected: selectedIndex == 2,
                   onTap: () => _tap(2),
                 ),
                 _NavItem(
-                  icon: Icons.search_rounded,
+                  icon: ThicketIcons.explore,
                   label: 'Explore',
                   selected: selectedIndex == 3,
                   onTap: () => _tap(3),
@@ -109,10 +100,7 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    // The bar is always dark, so the inactive tone comes from [Palette.navInk]
-    // (a light neutral) rather than any theme-relative color, which would be
-    // unreadable here in light mode.
-    final color = selected ? p.fern : p.navInk.withValues(alpha: 0.65);
+    final color = selected ? p.onCanopy : p.onCanopySoft;
 
     return Expanded(
       child: InkWell(
@@ -123,29 +111,29 @@ class _NavItem extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // A soft fern-tinted rounded square behind the active icon -
-              // the mockup's way of marking the current tab without a
-              // heavy pill or an underline.
+              // The current tab sits on a leaf.
               AnimatedContainer(
                 duration: const Duration(milliseconds: 220),
                 curve: Curves.easeOut,
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
+                  horizontal: 14,
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color:
-                      selected
-                          ? p.fern.withValues(alpha: 0.16)
-                          : Colors.transparent,
-                  borderRadius: BorderRadius.circular(10),
+                  color: p.canopyLeaf.withValues(alpha: selected ? 1 : 0),
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(16),
+                    topRight: Radius.circular(4),
+                    bottomRight: Radius.circular(16),
+                    bottomLeft: Radius.circular(4),
+                  ),
                 ),
                 child: Badge(
                   isLabelVisible: badge > 0,
                   label: Text('$badge'),
                   backgroundColor: p.coral,
-                  textColor: Colors.white,
-                  child: Icon(icon, color: color, size: 21),
+                  textColor: p.onAccent,
+                  child: Icon(icon, color: color, size: 24),
                 ),
               ),
               const SizedBox(height: 3),
@@ -153,7 +141,8 @@ class _NavItem extends StatelessWidget {
                 label,
                 style: TextStyle(
                   color: color,
-                  fontSize: 10.5,
+                  fontSize: 11,
+                  height: 1.2,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.1,
                 ),
@@ -190,12 +179,11 @@ class _AddNavItem extends StatelessWidget {
             child: Container(
               width: 46,
               height: 46,
-              decoration: BoxDecoration(color: p.fern, shape: BoxShape.circle),
-              child: const Icon(
-                Icons.add_rounded,
-                color: Colors.white,
-                size: 28,
+              decoration: BoxDecoration(
+                color: p.onCanopy,
+                shape: BoxShape.circle,
               ),
+              child: Icon(ThicketIcons.add, color: p.canopy, size: 28),
             ),
           ),
         ),

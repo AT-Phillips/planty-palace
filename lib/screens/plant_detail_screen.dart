@@ -9,6 +9,7 @@ import '../services/plant_repository.dart';
 import '../services/plant_store.dart';
 import '../services/species_library.dart';
 import '../styles/app_theme.dart';
+import '../styles/thicket_icons.dart';
 import '../utils/app_page_route.dart';
 import '../utils/care_kind.dart';
 import '../utils/care_task.dart';
@@ -19,7 +20,11 @@ import '../widgets/app_dialogs.dart';
 import '../widgets/care_task_sheet.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/top_bar.dart';
+import '../widgets/care_notes.dart';
+import '../widgets/foliage.dart';
 import '../widgets/growth_photos.dart';
+import '../widgets/photo_page.dart';
+import '../widgets/schedule_suggestion.dart';
 import '../widgets/photo_picker.dart';
 import '../widgets/plant_thumbnail.dart';
 import '../widgets/primitives.dart';
@@ -167,9 +172,9 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
       context,
       title: _plant!.name,
       actions: const [
-        AppSheetAction(icon: Icons.edit_outlined, label: 'Edit', value: 'edit'),
+        AppSheetAction(icon: ThicketIcons.edit, label: 'Edit', value: 'edit'),
         AppSheetAction(
-          icon: Icons.delete_outline,
+          icon: ThicketIcons.trash,
           label: 'Delete plant',
           value: 'delete',
           destructive: true,
@@ -268,23 +273,83 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
 
   // --- Tabs -----------------------------------------------------------------
 
+  /// How far each kind of care is from being due, and the way to record it.
+  Widget _gauges(Plant plant, Map<CareKind, CareTask> tasks) {
+    final p = context.palette;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final kind in CareKind.values)
+          if (tasks[kind] case final task?)
+            Expanded(
+              child: Semantics(
+                button: true,
+                label: '${kind.label}: ${kind.dueText(plant)}',
+                excludeSemantics: true,
+                child: InkWell(
+                  borderRadius: AppRadius.mdAll,
+                  onTap:
+                      () => showCareTaskSheet(
+                        context,
+                        task,
+                        linkLabel: 'Change schedule',
+                        onLink: _edit,
+                      ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 2,
+                      vertical: 10,
+                    ),
+                    child: Column(
+                      children: [
+                        LeafGauge(
+                          level: kind.level(plant),
+                          color: task.isOverdue ? p.coral : kind.color(p),
+                          icon: kind.icon,
+                          size: tasks.length > 3 ? 82 : 94,
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          kind.label,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          kind.dueText(plant),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight:
+                                task.isDue ? FontWeight.w600 : FontWeight.w400,
+                            color: task.isOverdue ? p.coral : p.inkSoft,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+      ],
+    );
+  }
+
   List<Widget> _careTab(Plant plant) {
     final p = context.palette;
     final tasks = {
       for (final t in careTasksFor([plant])) t.kind: t,
     };
+    final due = [
+      for (final t in tasks.values)
+        if (t.isDue) t,
+    ];
     final history =
         _showAllHistory ? _history : _history.take(_historyShown).toList();
 
     return [
-      SectionHeader(
-        'Schedule',
-        action: SectionAction(
-          label: 'Change',
-          icon: Icons.tune_rounded,
-          onPressed: _edit,
-        ),
-      ),
       if (tasks.isEmpty)
         AppCard(
           onTap: _edit,
@@ -294,81 +359,98 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
             style: TextStyle(fontSize: 14, height: 1.5, color: p.inkSoft),
           ),
         )
-      else
-        RowCard(
-          children: [
-            for (final kind in CareKind.values)
-              if (tasks[kind] case final task?)
-                AppRow(
-                  padding: const EdgeInsets.fromLTRB(14, 9, 5, 9),
-                  leading: IconTile(kind.icon, urgent: task.isOverdue),
-                  title: '${kind.label}: ${kind.dueText(plant).toLowerCase()}',
-                  subtitle: intervalLabel(kind.intervalDays(plant)),
-                  trailing: TaskCheck(task: task),
-                  onTap:
-                      () => showCareTaskSheet(
-                        context,
-                        task,
-                        linkLabel: 'Change schedule',
-                        onLink: _edit,
-                      ),
-                ),
-          ],
+      else ...[
+        _gauges(plant, tasks),
+        const SizedBox(height: 10),
+        if (due.isNotEmpty)
+          FilledButton(
+            onPressed: () => completeTasks(context, due),
+            child: Text(
+              due.length == 1
+                  ? 'Mark as ${due.first.kind.pastTense.toLowerCase()}'
+                  : due.length == 2
+                  ? 'Mark both done'
+                  : 'Mark all ${due.length} done',
+            ),
+          ),
+        for (final kind in CareKind.values)
+          if (kind.suggestInterval(plant) case final days?)
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: ScheduleSuggestion(plant: plant, kind: kind, days: days),
+            ),
+        Gap.lg,
+        SectionHeader(
+          'Schedule',
+          action: SectionAction(label: 'Change', icon: null, onPressed: _edit),
+          padding: const EdgeInsets.only(bottom: 2),
         ),
+        for (final kind in CareKind.values)
+          if (tasks[kind] != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              child: Row(
+                children: [
+                  Icon(kind.icon, size: 19, color: kind.color(p)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      kind.label,
+                      style: const TextStyle(fontSize: 15),
+                    ),
+                  ),
+                  Text(
+                    intervalLabel(kind.intervalDays(plant)),
+                    style: TextStyle(fontSize: 14, color: p.inkSoft),
+                  ),
+                ],
+              ),
+            ),
+      ],
       if (plant.careInstructions.isNotEmpty) ...[
         Gap.lg,
         const SectionHeader('Care notes'),
-        AppCard(
-          child: Text(
-            plant.careInstructions,
-            style: TextStyle(fontSize: 14.5, height: 1.6, color: p.ink),
-          ),
-        ),
+        CareNotes(plant.careInstructions),
       ],
       if (_history.isNotEmpty) ...[
         Gap.lg,
-        const SectionHeader('History'),
-        AppCard(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-          child: Column(
-            children: [
-              for (final entry in history)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 7),
-                  child: Row(
-                    children: [
-                      Icon(
-                        CareKindInfo.fromLogType(entry.type).icon,
-                        size: 16,
-                        color: p.fern,
-                      ),
-                      const SizedBox(width: 11),
-                      Expanded(
-                        child: Text(
-                          CareKindInfo.fromLogType(entry.type).pastTense,
-                          style: const TextStyle(fontSize: 14),
-                        ),
-                      ),
-                      Text(
-                        friendlyDate(entry.timestamp),
-                        style: TextStyle(fontSize: 13, color: p.inkSoft),
-                      ),
-                    ],
-                  ),
+        const SectionHeader('History', padding: EdgeInsets.only(bottom: 2)),
+        for (final entry in history)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 7),
+            child: Row(
+              children: [
+                Icon(
+                  CareKindInfo.fromLogType(entry.type).icon,
+                  size: 19,
+                  color: CareKindInfo.fromLogType(entry.type).color(p),
                 ),
-              if (_history.length > _historyShown)
-                TextButton(
-                  onPressed:
-                      () => setState(() => _showAllHistory = !_showAllHistory),
+                const SizedBox(width: 12),
+                Expanded(
                   child: Text(
-                    _showAllHistory
-                        ? 'Show less'
-                        : 'Show all ${_history.length}',
+                    CareKindInfo.fromLogType(entry.type).pastTense,
+                    style: const TextStyle(fontSize: 15),
                   ),
                 ),
-            ],
+                Text(
+                  friendlyDate(entry.timestamp),
+                  style: TextStyle(fontSize: 14, color: p.inkSoft),
+                ),
+              ],
+            ),
           ),
-        ),
+        if (_history.length > _historyShown)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed:
+                  () => setState(() => _showAllHistory = !_showAllHistory),
+              style: TextButton.styleFrom(padding: EdgeInsets.zero),
+              child: Text(
+                _showAllHistory ? 'Show less' : 'Show all ${_history.length}',
+              ),
+            ),
+          ),
       ],
     ];
   }
@@ -436,7 +518,7 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                       onPressed: () => _deleteNote(note),
                       tooltip: 'Delete note',
                       icon: Icon(
-                        Icons.delete_outline,
+                        ThicketIcons.trash,
                         size: 19,
                         color: p.inkFaint,
                       ),
@@ -453,11 +535,7 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
     return [
       SectionHeader(
         'Species',
-        action: SectionAction(
-          label: 'Change',
-          icon: Icons.tune_rounded,
-          onPressed: _edit,
-        ),
+        action: SectionAction(label: 'Change', icon: null, onPressed: _edit),
       ),
       Text(plant.species, style: AppTheme.speciesStyle(context, size: 17)),
       Gap.md,
@@ -480,7 +558,7 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
         body:
             _store.loaded
                 ? const EmptyState(
-                  icon: Icons.local_florist_outlined,
+                  icon: ThicketIcons.plants,
                   title: 'This plant is gone',
                   message: 'It was deleted, here or on another phone.',
                 )
@@ -488,58 +566,46 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
       );
     }
 
-    final p = context.palette;
     final space = _store.space(plant.gardenId);
-    return Scaffold(
-      appBar: TopBar(
-        title: plant.name,
-        actions: [
-          IconButton(
-            onPressed: _menu,
-            tooltip: 'More',
-            icon: const Icon(Icons.more_horiz_rounded),
-          ),
-          const SizedBox(width: 8),
-        ],
+    final own = (plant.photoUrl ?? '').isNotEmpty || plant.imagePath.isNotEmpty;
+    final library = own ? null : SpeciesLibrary.ready?.photo(plant.species);
+    return PhotoPage(
+      photo: PlantThumbnail(
+        plant: plant,
+        size: double.infinity,
+        borderRadius: BorderRadius.zero,
+        sharp: true,
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(Gap.screen, 4, Gap.screen, 28),
-        children: [
-          SizedBox(
-            height: 220,
-            child: PlantThumbnail(
-              plant: plant,
-              size: double.infinity,
-              borderRadius: AppRadius.lgAll,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text.rich(
+      caption: library == null ? null : 'Library photo: ${library.credit}',
+      title: plant.name,
+      subtitle: Text.rich(
+        TextSpan(
+          children: [
             TextSpan(
-              children: [
-                TextSpan(
-                  text: plant.species,
-                  style: const TextStyle(fontStyle: FontStyle.italic),
-                ),
-                if (space != null) TextSpan(text: ' · ${space.name}'),
-              ],
+              text: plant.species,
+              style: const TextStyle(fontStyle: FontStyle.italic),
             ),
-            style: TextStyle(fontSize: 14, color: p.inkSoft),
-          ),
-          const SizedBox(height: 16),
-          SegmentedTabs(
-            labels: const ['Care', 'Journal', 'About'],
-            selected: _tab,
-            onChanged: (i) => setState(() => _tab = i),
-          ),
-          const SizedBox(height: 20),
-          ...switch (_tab) {
-            0 => _careTab(plant),
-            1 => _journalTab(plant),
-            _ => _aboutTab(plant),
-          },
-        ],
+            if (space != null) TextSpan(text: ' · ${space.name}'),
+          ],
+        ),
+        style: TextStyle(fontSize: 15, color: context.palette.inkSoft),
       ),
+      actions: [
+        RoundButton(icon: ThicketIcons.more, tooltip: 'More', onTap: _menu),
+      ],
+      children: [
+        SegmentedTabs(
+          labels: const ['Care', 'Journal', 'About'],
+          selected: _tab,
+          onChanged: (i) => setState(() => _tab = i),
+        ),
+        const SizedBox(height: 22),
+        ...switch (_tab) {
+          0 => _careTab(plant),
+          1 => _journalTab(plant),
+          _ => _aboutTab(plant),
+        },
+      ],
     );
   }
 }

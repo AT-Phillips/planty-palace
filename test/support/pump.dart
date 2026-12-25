@@ -4,6 +4,8 @@ import 'package:planty_palace/services/species_library.dart';
 import 'package:planty_palace/styles/app_theme.dart';
 import 'package:planty_palace/utils/app_scroll_behavior.dart';
 import 'package:planty_palace/widgets/main_bottom_nav_bar.dart';
+import 'package:planty_palace/widgets/photo_page.dart';
+import 'package:planty_palace/widgets/top_bar.dart';
 
 /// Pumps a fixed span rather than settling: the loading shimmer repeats
 /// forever, so pumpAndSettle would never return.
@@ -63,3 +65,12 @@ Future<void> openTab(WidgetTester tester, String label) async {
   );
   await advance(tester);
 }
+
+/// The heading of the page on screen, whichever kind of page it is.
+Finder title(String text) => find.byWidgetPredicate(
+  (w) =>
+      (w is TopBar && w.title == text) || (w is PhotoPage && w.title == text),
+);
+
+/// The round or plain back button, whichever the page has.
+Finder backButton() => find.byTooltip('Back');

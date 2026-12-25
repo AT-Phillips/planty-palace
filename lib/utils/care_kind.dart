@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../models/plant.dart';
+import '../styles/palette.dart';
+import '../styles/thicket_icons.dart';
 
 /// The four care schedules a plant can have, and everything the app needs to
 /// know about each: wording, icon, and how its dates are worked out.
@@ -37,10 +39,17 @@ extension CareKindInfo on CareKind {
   };
 
   IconData get icon => switch (this) {
-    CareKind.water => Icons.water_drop_outlined,
-    CareKind.feed => Icons.eco_outlined,
-    CareKind.repot => Icons.yard_outlined,
-    CareKind.prune => Icons.content_cut,
+    CareKind.water => ThicketIcons.water,
+    CareKind.feed => ThicketIcons.feed,
+    CareKind.repot => ThicketIcons.repot,
+    CareKind.prune => ThicketIcons.prune,
+  };
+
+  Color color(Palette p) => switch (this) {
+    CareKind.water => p.water,
+    CareKind.feed => p.feed,
+    CareKind.repot => p.repot,
+    CareKind.prune => p.prune,
   };
 
   /// How to tell whether the plant really needs it, and how to do it.
@@ -74,6 +83,14 @@ extension CareKindInfo on CareKind {
     CareKind.feed => 'lastFertilized',
     CareKind.repot => 'lastRepotted',
     CareKind.prune => 'lastPruned',
+  };
+
+  /// The Plant document field holding how often.
+  String get intervalField => switch (this) {
+    CareKind.water => 'wateringIntervalDays',
+    CareKind.feed => 'fertilizingIntervalDays',
+    CareKind.repot => 'repottingIntervalDays',
+    CareKind.prune => 'pruningIntervalDays',
   };
 
   static CareKind fromLogType(String type) => CareKind.values.firstWhere(
@@ -121,6 +138,14 @@ extension CareKindInfo on CareKind {
     return due == null ? null : daysFromToday(due);
   }
 
+  /// How much is left before it is due: 1 just after, 0 when it's time.
+  double level(Plant plant) {
+    final days = dueInDays(plant);
+    final interval = intervalDays(plant);
+    if (days == null || interval == null || interval == 0) return 0;
+    return (days / interval).clamp(0.0, 1.0);
+  }
+
   /// "Today", "In 3 days", "2 days overdue".
   String dueText(Plant plant) {
     final days = dueInDays(plant);
@@ -141,11 +166,41 @@ extension CareKindInfo on CareKind {
     return '$pastTense $ago days ago';
   }
 
+  /// [Plant.gaps] once this has been done at [at]. Doing it again the same day
+  /// says nothing about how often it's needed, so that doesn't count.
+  Map<String, List<int>> gapsAfter(Plant plant, DateTime at) {
+    final last = DateTime.tryParse(lastPerformed(plant) ?? '')?.toLocal();
+    if (last == null) return plant.gaps;
+    final gap = daysFromToday(at) - daysFromToday(last);
+    if (gap < 1) return plant.gaps;
+    final all = [...?plant.gaps[name], gap];
+    return {
+      ...plant.gaps,
+      name: all.length > 6 ? all.sublist(all.length - 6) : all,
+    };
+  }
+
+  /// How often this really gets done, when that is clearly not what the
+  /// schedule says; otherwise null. Needs a few times to go on, and goes by
+  /// the middle one, so a holiday or one early watering doesn't count.
+  int? suggestInterval(Plant plant) {
+    final interval = intervalDays(plant);
+    final past = plant.gaps[name];
+    if (interval == null || past == null || past.length < 3) return null;
+    final recent = past.sublist(past.length > 5 ? past.length - 5 : 0)..sort();
+    final usual = recent[recent.length ~/ 2];
+    final off = (usual - interval).abs();
+    return off >= 2 && off >= interval * 0.2 ? usual : null;
+  }
+
   /// [plant] with this care recorded as done at [at], which also ends any
   /// snooze. The local mirror of what the repository writes.
   Plant withPerformed(Plant plant, DateTime at) {
     final stamp = at.toIso8601String();
-    final p = plant.copyWith(snoozes: {...plant.snoozes}..remove(name));
+    final p = plant.copyWith(
+      snoozes: {...plant.snoozes}..remove(name),
+      gaps: gapsAfter(plant, at),
+    );
     return switch (this) {
       CareKind.water => p.copyWith(lastWatered: stamp),
       CareKind.feed => p.copyWith(lastFertilized: stamp),

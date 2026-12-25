@@ -101,10 +101,10 @@ class SkeletonListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: Gap.screen, vertical: 9),
       child: Row(
         children: [
-          const SkeletonBox(width: 44, height: 44),
+          SkeletonBox(width: 58, height: 58, borderRadius: AppRadius.leaf(58)),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
@@ -169,11 +169,11 @@ class PlantGridSkeleton extends StatelessWidget {
             (_, __) => Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Expanded(
+                Expanded(
                   child: SkeletonBox(
                     height: double.infinity,
                     width: double.infinity,
-                    borderRadius: AppRadius.lgAll,
+                    borderRadius: AppRadius.leaf(170),
                   ),
                 ),
                 const SizedBox(height: 9),
@@ -202,17 +202,17 @@ class CareListSkeleton extends StatelessWidget {
     return ShimmerLoading(
       child: ListView.builder(
         physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(Gap.screen, 4, Gap.screen, 16),
+        padding: const EdgeInsets.fromLTRB(Gap.screen, 28, Gap.screen, 16),
         itemCount: rows,
         itemBuilder:
             (_, __) => Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.only(bottom: 18),
               child: Row(
                 children: [
-                  const SkeletonBox(
-                    width: 48,
-                    height: 48,
-                    borderRadius: BorderRadius.all(Radius.circular(24)),
+                  SkeletonBox(
+                    width: 58,
+                    height: 58,
+                    borderRadius: AppRadius.leaf(58),
                   ),
                   const SizedBox(width: 14),
                   Expanded(

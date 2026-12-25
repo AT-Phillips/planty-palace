@@ -44,6 +44,7 @@ class PlantIdentifierService {
       testFactory?.call() ?? PlantIdentifierService.raw();
 
   Future<List<PlantSuggestion>> identify(File photo) async {
+    await AuthService.instance.ensureSignedIn();
     final uid = AuthService.instance.currentUser?.uid;
     if (uid == null) {
       throw StateError('Sign-in must complete before identifying a plant.');

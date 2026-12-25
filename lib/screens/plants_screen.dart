@@ -19,6 +19,7 @@ import 'cuttings_view.dart';
 import 'main_shell.dart';
 import 'plant_detail_screen.dart';
 import 'space_screen.dart';
+import '../styles/thicket_icons.dart';
 
 enum _Sort { name, newest }
 
@@ -117,7 +118,7 @@ class _PlantsScreenState extends State<PlantsScreen> {
   Widget _plantsView() {
     if (_store.plants.isEmpty) {
       return EmptyState(
-        icon: Icons.local_florist_outlined,
+        icon: ThicketIcons.plants,
         title: 'No plants yet',
         message: 'Add one from a photo or by name.',
         actionLabel: 'Add a plant',
@@ -139,7 +140,7 @@ class _PlantsScreenState extends State<PlantsScreen> {
           child:
               plants.isEmpty
                   ? EmptyState(
-                    icon: Icons.search_off,
+                    icon: ThicketIcons.explore,
                     title: 'No matches',
                     message:
                         'None of your plants match "${_search.text.trim()}".',
@@ -160,7 +161,7 @@ class _PlantsScreenState extends State<PlantsScreen> {
   Widget _spacesView() {
     if (_store.spaces.isEmpty) {
       return EmptyState(
-        icon: Icons.meeting_room_outlined,
+        icon: ThicketIcons.space,
         title: 'No Spaces yet',
         message:
             'A Space is somewhere plants live: a room, a windowsill, the '
@@ -218,19 +219,19 @@ class _PlantsScreenState extends State<PlantsScreen> {
                   IconButton(
                     onPressed: _addSpace,
                     tooltip: 'New Space',
-                    icon: const Icon(Icons.add_rounded),
+                    icon: const Icon(ThicketIcons.add),
                   )
                 else if (_tab == _cuttingsTab)
                   IconButton(
                     onPressed: _addCutting,
                     tooltip: 'New cutting',
-                    icon: const Icon(Icons.add_rounded),
+                    icon: const Icon(ThicketIcons.add),
                   )
                 else if (_store.plants.length > 1)
                   IconButton(
                     onPressed: _pickSort,
                     tooltip: 'Sort',
-                    icon: const Icon(Icons.swap_vert_rounded),
+                    icon: const Icon(ThicketIcons.sort),
                   ),
                 const SizedBox(width: 8),
               ],
@@ -275,42 +276,49 @@ class _SpaceCard extends StatelessWidget {
     final p = context.palette;
     final n = plants.length;
     return AppCard(
-      padding: EdgeInsets.zero,
+      padding: const EdgeInsets.fromLTRB(16, 14, 12, 16),
+      radius: AppRadius.xl,
       onTap: onTap,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (n > 0)
-            SizedBox(
-              height: 92,
-              child: Row(
-                children: [
-                  for (var i = 0; i < 4; i++) ...[
-                    if (i > 0) const SizedBox(width: 2),
-                    Expanded(
-                      child:
-                          i < n
-                              ? PlantThumbnail(
-                                key: ValueKey(plants[i].id),
-                                plant: plants[i],
-                                size: double.infinity,
-                                borderRadius: BorderRadius.zero,
-                              )
-                              : ColoredBox(
-                                color: p.ground2,
-                                child: const SizedBox.expand(),
-                              ),
-                    ),
-                  ],
-                ],
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  space.name,
+                  style: AppTheme.plantNameStyle(context, size: 20),
+                ),
               ),
-            ),
-          AppRow(
-            padding: const EdgeInsets.fromLTRB(16, 13, 12, 13),
-            title: space.name,
-            serifTitle: true,
-            subtitle: n == 0 ? 'No plants yet' : '$n plant${n == 1 ? '' : 's'}',
-            chevron: true,
+              Text(
+                n == 0 ? 'No plants yet' : '$n plant${n == 1 ? '' : 's'}',
+                style: TextStyle(fontSize: 14, color: p.inkSoft),
+              ),
+              const SizedBox(width: 2),
+              Icon(ThicketIcons.chevron, size: 20, color: p.inkFaint),
+            ],
           ),
+          if (n > 0) ...[
+            const SizedBox(height: 12),
+            LayoutBuilder(
+              builder: (context, box) {
+                const shown = 4;
+                final side = (box.maxWidth - 10 * (shown - 1)) / shown;
+                return Row(
+                  children: [
+                    for (final (i, plant) in plants.take(shown).indexed) ...[
+                      if (i > 0) const SizedBox(width: 10),
+                      PlantThumbnail(
+                        key: ValueKey(plant.id),
+                        plant: plant,
+                        size: side,
+                      ),
+                    ],
+                  ],
+                );
+              },
+            ),
+          ],
         ],
       ),
     );

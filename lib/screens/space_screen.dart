@@ -10,6 +10,7 @@ import '../widgets/top_bar.dart';
 import '../widgets/plant_grid.dart';
 import 'main_shell.dart';
 import 'plant_detail_screen.dart';
+import '../styles/thicket_icons.dart';
 
 /// The plants in one Space.
 class SpaceScreen extends StatelessWidget {
@@ -57,11 +58,7 @@ class SpaceScreen extends StatelessWidget {
             '${plants == 1 ? 'Its plant is' : 'Its $plants plants are'} kept.',
         actions: [
           for (final s in others)
-            AppSheetAction(
-              icon: Icons.meeting_room_outlined,
-              label: s.name,
-              value: s,
-            ),
+            AppSheetAction(icon: ThicketIcons.space, label: s.name, value: s),
         ],
       );
       if (choice == null || !context.mounted) return;
@@ -97,12 +94,12 @@ class SpaceScreen extends StatelessWidget {
       title: space.name,
       actions: const [
         AppSheetAction(
-          icon: Icons.edit_outlined,
+          icon: ThicketIcons.edit,
           label: 'Rename',
           value: 'rename',
         ),
         AppSheetAction(
-          icon: Icons.delete_outline,
+          icon: ThicketIcons.trash,
           label: 'Delete Space',
           value: 'delete',
           destructive: true,
@@ -131,7 +128,7 @@ class SpaceScreen extends StatelessWidget {
               IconButton(
                 onPressed: () => _menu(context, space),
                 tooltip: 'More',
-                icon: const Icon(Icons.more_horiz_rounded),
+                icon: const Icon(ThicketIcons.more),
               ),
               const SizedBox(width: 8),
             ],
@@ -139,7 +136,7 @@ class SpaceScreen extends StatelessWidget {
           body:
               plants.isEmpty
                   ? EmptyState(
-                    icon: Icons.meeting_room_outlined,
+                    icon: ThicketIcons.space,
                     title: 'Nothing here yet',
                     message:
                         "Add a plant to ${space.name}, or move one here from "

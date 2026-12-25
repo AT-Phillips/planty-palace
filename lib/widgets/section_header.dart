@@ -1,21 +1,22 @@
 import 'package:flutter/material.dart';
 
 import '../styles/app_theme.dart';
+import '../styles/thicket_icons.dart';
 
-/// The small uppercase, letter-spaced, muted label that opens a section
-/// ("CARE", "GROWTH PHOTOS", "JOURNAL"), with an optional trailing action.
-///
-/// Replaces the accent-colored, sentence-case, default-size headings the app
-/// used previously. Those read as stock Material and, because they used
-/// `colorScheme.primary`, they also picked up the user's accent color - which
-/// made every screen look like a themed template rather than a designed one.
-/// Structural labels are *navigation furniture*, not accents, so they sit
-/// quietly in [Palette.inkFaint] and let content carry the color.
+/// The heading that opens a section, in the serif the app uses for its own
+/// voice, with an optional trailing action.
 class SectionHeader extends StatelessWidget {
   final String title;
 
   /// Optional trailing control, e.g. an "Add" button.
   final Widget? action;
+
+  /// Drawn before the title, in [color].
+  final IconData? icon;
+  final Color? color;
+
+  /// How many things the section holds.
+  final int? count;
 
   final EdgeInsetsGeometry padding;
 
@@ -23,33 +24,49 @@ class SectionHeader extends StatelessWidget {
     this.title, {
     super.key,
     this.action,
+    this.icon,
+    this.color,
+    this.count,
     this.padding = const EdgeInsets.only(bottom: 10),
   });
 
   @override
   Widget build(BuildContext context) {
-    final label = Text(
-      title.toUpperCase(),
-      style: AppTheme.sectionLabelStyle(context),
-    );
-
+    final p = context.palette;
     return Padding(
       padding: padding,
-      child:
-          action == null
-              ? label
-              : Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [label, action!],
+      child: Row(
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 22, color: color ?? p.fern),
+            const SizedBox(width: 9),
+          ],
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text.rich(
+                TextSpan(
+                  text: title,
+                  children: [
+                    if (count != null)
+                      TextSpan(
+                        text: '  $count',
+                        style: TextStyle(color: p.inkFaint),
+                      ),
+                  ],
+                ),
+                style: AppTheme.plantNameStyle(context, size: 20),
               ),
+            ),
+          ),
+          if (action != null) ...[const SizedBox(width: 8), action!],
+        ],
+      ),
     );
   }
 }
 
-/// A compact text action for a [SectionHeader]'s trailing slot - visually
-/// lighter than a full `TextButton.icon`, which was too heavy sitting beside
-/// a small uppercase label.
+/// A compact text action for a [SectionHeader]'s trailing slot.
 class SectionAction extends StatelessWidget {
   final String label;
 
@@ -60,7 +77,7 @@ class SectionAction extends StatelessWidget {
   const SectionAction({
     super.key,
     required this.label,
-    this.icon = Icons.add,
+    this.icon = ThicketIcons.add,
     required this.onPressed,
   });
 
@@ -71,7 +88,8 @@ class SectionAction extends StatelessWidget {
       onTap: onPressed,
       borderRadius: BorderRadius.circular(8),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        // Reaches past the text, to be easy to hit.
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -82,7 +100,7 @@ class SectionAction extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: fern,
               ),

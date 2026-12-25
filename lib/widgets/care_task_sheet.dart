@@ -83,11 +83,7 @@ class _CareTaskSheet extends StatelessWidget {
           children: [
             Row(
               children: [
-                PlantThumbnail(
-                  plant: plant,
-                  size: 56,
-                  borderRadius: AppRadius.mdAll,
-                ),
+                PlantThumbnail(plant: plant, size: 76),
                 Gap.md,
                 Expanded(
                   child: Column(
@@ -95,9 +91,9 @@ class _CareTaskSheet extends StatelessWidget {
                     children: [
                       Text(
                         '${kind.label} ${plant.name}',
-                        style: AppTheme.plantNameStyle(context, size: 20),
+                        style: AppTheme.plantNameStyle(context, size: 23),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 4),
                       Text(
                         [
                           kind.dueText(plant),
@@ -179,8 +175,8 @@ class TaskCheck extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(9),
           child: Container(
-            width: 30,
-            height: 30,
+            width: 34,
+            height: 34,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
@@ -188,15 +184,15 @@ class TaskCheck extends StatelessWidget {
                     task.isOverdue
                         ? p.coral
                         : task.isDue
-                        ? p.fern
+                        ? task.kind.color(p)
                         : p.line,
                 width: 2,
               ),
             ),
             child: Icon(
-              Icons.check_rounded,
-              size: 17,
-              color: (task.isOverdue ? p.coral : p.fern).withValues(
+              task.kind.icon,
+              size: 18,
+              color: (task.isOverdue ? p.coral : task.kind.color(p)).withValues(
                 alpha: task.isDue ? 1 : 0.5,
               ),
             ),

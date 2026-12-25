@@ -32,6 +32,7 @@ class PlantStore extends ChangeNotifier {
   bool _loaded = false;
   bool _failed = false;
   int _loadId = 0;
+  DateTime? _loadedAt;
 
   /// Shows a message when a write fails. Set by the main shell.
   void Function(String message)? onError;
@@ -67,11 +68,25 @@ class PlantStore extends ChangeNotifier {
   List<Plant> plantsIn(String spaceId) =>
       _plants.where((p) => p.gardenId == spaceId).toList();
 
+  /// Loads again if it has been a while, or it's a new day. Coming back to the
+  /// app after a glance at a message doesn't need every plant read again.
+  Future<void> loadIfStale() async {
+    final at = _loadedAt;
+    final now = DateTime.now();
+    if (at != null &&
+        now.difference(at) < const Duration(minutes: 10) &&
+        at.day == now.day) {
+      return;
+    }
+    await load();
+  }
+
   Future<void> load() async {
     final id = ++_loadId;
     try {
       // Usually done at launch, but that needs a connection the first time.
       await AuthService.instance.ensureSignedIn();
+      if (!_loaded) await _showSaved(id);
       final snapshot = await _repository.getHubSnapshot();
       final done = await _repository
           .getCareSince(_startOfToday())
@@ -81,6 +96,7 @@ class PlantStore extends ChangeNotifier {
       _spaces = snapshot.spaces;
       _doneToday = done;
       _failed = false;
+      _loadedAt = DateTime.now();
       _syncReminders();
     } catch (e) {
       debugPrint('Failed to load plants: $e');
@@ -92,9 +108,28 @@ class PlantStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Shows this phone's own copy while the server is asked for the latest. An
+  /// empty copy says nothing: this may be a new phone.
+  Future<void> _showSaved(int id) async {
+    try {
+      final snapshot = await _repository.getHubSnapshot(saved: true);
+      if (snapshot.plants.isEmpty) return;
+      final done = await _repository.getCareSince(_startOfToday(), saved: true);
+      if (id != _loadId) return;
+      _plants = snapshot.plants;
+      _spaces = snapshot.spaces;
+      _doneToday = done;
+      _loaded = true;
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Nothing saved to show yet: $e');
+    }
+  }
+
   /// Forgets everything, for when a different account signs in.
   void reset() {
     _loadId++;
+    _loadedAt = null;
     _plants = [];
     _spaces = [];
     _doneToday = [];
@@ -109,7 +144,13 @@ class PlantStore extends ChangeNotifier {
   VoidCallback complete(List<CareTask> tasks) {
     final now = DateTime.now();
     final write = _repository.recordCare([
-      for (final t in tasks) (plantId: t.plant.id!, kind: t.kind),
+      for (final t in tasks)
+        (
+          plantId: t.plant.id!,
+          kind: t.kind,
+          gaps:
+              t.kind.gapsAfter(plant(t.plant.id) ?? t.plant, now)[t.kind.name],
+        ),
     ], now);
     final undo = <CareUndo>[];
     for (var i = 0; i < tasks.length; i++) {
@@ -121,6 +162,7 @@ class PlantStore extends ChangeNotifier {
         logId: write.logIds[i],
         previous: task.kind.lastPerformed(before),
         snoozedUntil: before.snoozes[task.kind.name],
+        gaps: before.gaps,
       ));
       _replace(task.kind.withPerformed(before, now));
       _doneToday = [
@@ -153,6 +195,36 @@ class PlantStore extends ChangeNotifier {
     _replace(current.copyWith(snoozes: snoozes));
     _changed();
     _guard(_repository.setSnoozes(current.id!, snoozes));
+  }
+
+  /// Plants whose schedule doesn't match how often they really get their care,
+  /// with what would.
+  List<({Plant plant, CareKind kind, int days})> get suggestions => [
+    for (final p in _plants)
+      for (final kind in CareKind.values)
+        if (kind.suggestInterval(p) case final days?)
+          (plant: p, kind: kind, days: days),
+  ];
+
+  /// Changes how often [kind] is due, or with null [days] keeps it as it is.
+  /// Either way what was learned so far is settled, so it isn't asked again
+  /// until there is something new to go on.
+  void answerSuggestion(Plant target, CareKind kind, int? days) {
+    final current = plant(target.id);
+    if (current == null) return;
+    _replace(
+      Plant.fromMap({
+        ...current.toMap(),
+        if (days != null) kind.intervalField: days,
+        'gaps': {...current.gaps}..remove(kind.name),
+      }, id: current.id),
+    );
+    _changed();
+    _guard(
+      days == null
+          ? _repository.clearGaps(current.id!, kind)
+          : _repository.setInterval(current.id!, kind, days),
+    );
   }
 
   // --- Plants ---------------------------------------------------------------
@@ -257,6 +329,12 @@ class PlantStore extends ChangeNotifier {
       ...current.snoozes,
       if (u.snoozedUntil != null) u.kind.name: u.snoozedUntil!,
     };
+    map['gaps'] =
+        {...current.gaps}
+          ..remove(u.kind.name)
+          ..addAll({
+            if (u.gaps[u.kind.name] case final before?) u.kind.name: before,
+          });
     return Plant.fromMap(map, id: current.id);
   }
 

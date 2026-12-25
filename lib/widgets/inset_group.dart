@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import '../styles/app_theme.dart';
 import 'primitives.dart';
 import 'section_header.dart';
+import '../styles/thicket_icons.dart';
 
-/// An iOS-style "inset grouped" section: an optional uppercase header label
-/// above a single rounded card whose rows are separated by inset hairline
+/// An iOS-style "inset grouped" section: an optional header above a single rounded card whose rows are separated by inset hairline
 /// dividers. This is the backbone of the modernized forms (Add Plant) and
 /// hub lists (Spaces) - replacing the stacked one-Card-per-field and dense
 /// `ListTile` layouts with a calm, familiar iOS grouping.
@@ -115,7 +115,7 @@ class InsetRow extends StatelessWidget {
               height: 28,
               decoration: BoxDecoration(
                 color: tint.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(9),
+                borderRadius: AppRadius.leaf(28),
               ),
               child: Icon(icon, size: 16, color: tint),
             ),
@@ -137,7 +137,7 @@ class InsetRow extends StatelessWidget {
             Text(value!, style: TextStyle(fontSize: 14, color: p.inkFaint)),
           if (chevron) ...[
             const SizedBox(width: 4),
-            Icon(Icons.chevron_right_rounded, size: 20, color: p.inkFaint),
+            Icon(ThicketIcons.chevron, size: 20, color: p.inkFaint),
           ],
         ],
       ),
@@ -187,7 +187,7 @@ class InsetSwitchRow extends StatelessWidget {
               height: 28,
               decoration: BoxDecoration(
                 color: p.fern.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(9),
+                borderRadius: AppRadius.leaf(28),
               ),
               child: Icon(icon, size: 16, color: p.fern),
             ),

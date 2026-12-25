@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/plant.dart';
+import '../services/notification_service.dart';
 import '../services/perenual_service.dart';
 import '../services/plant_store.dart';
 import '../utils/app_page_route.dart';
@@ -46,6 +49,8 @@ class MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _index = _today;
   final _navigators = List.generate(4, (_) => GlobalKey<NavigatorState>());
 
+  Timer? _midnight;
+
   PlantStore get _store => PlantStore.instance;
 
   @override
@@ -54,14 +59,28 @@ class MainShellState extends State<MainShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _store.onError = _showError;
     _store.load();
+    NotificationService().onTapped = _showToday;
+    _waitForMidnight();
   }
 
   @override
   void dispose() {
+    _midnight?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     // A restart builds the new shell before this one goes away.
     if (_store.onError == _showError) _store.onError = null;
     super.dispose();
+  }
+
+  /// With the app left open overnight, "done today" and what's due both move
+  /// on by a day.
+  void _waitForMidnight() {
+    final now = DateTime.now();
+    final next = DateTime(now.year, now.month, now.day + 1, 0, 0, 1);
+    _midnight = Timer(next.difference(now), () {
+      _store.load();
+      _waitForMidnight();
+    });
   }
 
   void _showError(String message) {
@@ -81,7 +100,7 @@ class MainShellState extends State<MainShell> with WidgetsBindingObserver {
   /// phone.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _store.load();
+    if (state == AppLifecycleState.resumed) _store.loadIfStale();
   }
 
   void _select(int index) {
@@ -91,6 +110,14 @@ class MainShellState extends State<MainShell> with WidgetsBindingObserver {
     } else {
       setState(() => _index = index);
     }
+  }
+
+  /// A reminder is about what's due, so tapping one leads there.
+  void _showToday() {
+    if (!mounted) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    _navigators[_today].currentState?.popUntil((r) => r.isFirst);
+    setState(() => _index = _today);
   }
 
   /// Shows a plant's page, on the Plants tab.

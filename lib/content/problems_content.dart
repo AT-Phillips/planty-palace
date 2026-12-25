@@ -1,4 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
+
+import '../styles/thicket_icons.dart';
+import '../widgets/symptom_drawing.dart';
 
 /// Plant problems the app can explain by itself, offline.
 ///
@@ -7,6 +10,12 @@ import 'package:flutter/material.dart';
 class Problem {
   final String name;
   final IconData icon;
+
+  /// The name, where there is only room for a few words.
+  final String? short;
+
+  /// For what can be seen on the plant itself.
+  final Symptom? drawing;
   final String summary;
 
   /// Other words people search for.
@@ -16,6 +25,8 @@ class Problem {
   const Problem({
     required this.name,
     required this.icon,
+    this.drawing,
+    this.short,
     required this.summary,
     this.keywords = '',
     required this.sections,
@@ -34,7 +45,8 @@ class Problem {
 const List<Problem> symptoms = [
   Problem(
     name: 'Yellow leaves',
-    icon: Icons.energy_savings_leaf_outlined,
+    icon: ThicketIcons.diagnose,
+    drawing: Symptom.yellow,
     summary: 'Usually too much water',
     keywords: 'yellowing overwatering underwatering nutrients',
     sections: [
@@ -50,7 +62,7 @@ const List<Problem> symptoms = [
             'from the pot, stand it in a few inches of water for half an hour.',
       ),
       (
-        'Only the oldest, lowest leaves: normal',
+        'Only the oldest, lowest leaves: normal aging',
         'Plants drop old leaves. One or two at a time near the base, while '
             'new growth looks healthy, is nothing to fix.',
       ),
@@ -63,7 +75,9 @@ const List<Problem> symptoms = [
   ),
   Problem(
     name: 'Brown, crispy tips or edges',
-    icon: Icons.local_fire_department_outlined,
+    short: 'Crispy tips',
+    icon: ThicketIcons.diagnose,
+    drawing: Symptom.crispy,
     summary: 'Dry air, or uneven watering',
     keywords: 'brown tips crispy edges humidity burn salt',
     sections: [
@@ -92,7 +106,9 @@ const List<Problem> symptoms = [
   ),
   Problem(
     name: 'Drooping or wilting',
-    icon: Icons.south_outlined,
+    short: 'Drooping',
+    icon: ThicketIcons.diagnose,
+    drawing: Symptom.drooping,
     summary: 'Check the soil before you water',
     keywords: 'droopy wilt limp sagging',
     sections: [
@@ -118,7 +134,9 @@ const List<Problem> symptoms = [
   ),
   Problem(
     name: 'Brown or black spots',
-    icon: Icons.blur_circular_outlined,
+    short: 'Dark spots',
+    icon: ThicketIcons.diagnose,
+    drawing: Symptom.spots,
     summary: 'Leaf spot, sunburn, or pests',
     keywords: 'spots fungus bacteria sunburn lesions',
     sections: [
@@ -144,7 +162,9 @@ const List<Problem> symptoms = [
   ),
   Problem(
     name: 'Curling leaves',
-    icon: Icons.cached_outlined,
+    short: 'Curling',
+    icon: ThicketIcons.diagnose,
+    drawing: Symptom.curling,
     summary: 'Often heat, thirst or dry air',
     keywords: 'curl curled rolling folded',
     sections: [
@@ -165,7 +185,9 @@ const List<Problem> symptoms = [
   ),
   Problem(
     name: 'Dropping leaves',
-    icon: Icons.eco_outlined,
+    short: 'Losing leaves',
+    icon: ThicketIcons.diagnose,
+    drawing: Symptom.dropping,
     summary: 'Usually a sudden change',
     keywords: 'leaf drop falling losing leaves',
     sections: [
@@ -187,7 +209,9 @@ const List<Problem> symptoms = [
   ),
   Problem(
     name: 'Leggy, stretched growth',
-    icon: Icons.height_outlined,
+    short: 'Tall and thin',
+    icon: ThicketIcons.diagnose,
+    drawing: Symptom.leggy,
     summary: 'Not enough light',
     keywords: 'leggy stretched long stems leaning etiolated',
     sections: [
@@ -210,7 +234,9 @@ const List<Problem> symptoms = [
   ),
   Problem(
     name: 'Soft, mushy stems',
-    icon: Icons.water_damage_outlined,
+    short: 'Mushy stems',
+    icon: ThicketIcons.diagnose,
+    drawing: Symptom.mushy,
     summary: 'Act today: this is rot',
     keywords: 'mushy soft rot stem base smell',
     sections: [
@@ -233,7 +259,8 @@ const List<Problem> symptoms = [
   ),
   Problem(
     name: 'Not growing',
-    icon: Icons.hourglass_empty_outlined,
+    icon: ThicketIcons.diagnose,
+    drawing: Symptom.stunted,
     summary: 'Season, light, or a full pot',
     keywords: 'stunted slow no new growth stalled',
     sections: [
@@ -253,7 +280,7 @@ const List<Problem> symptoms = [
 const List<Problem> pestsAndDiseases = [
   Problem(
     name: 'Spider mites',
-    icon: Icons.bug_report_outlined,
+    icon: ThicketIcons.bug,
     summary: 'Fine webbing, dusty speckled leaves',
     keywords: 'webs webbing mites red spider',
     sections: [
@@ -273,7 +300,7 @@ const List<Problem> pestsAndDiseases = [
   ),
   Problem(
     name: 'Fungus gnats',
-    icon: Icons.bug_report_outlined,
+    icon: ThicketIcons.bug,
     summary: 'Little black flies around the soil',
     keywords: 'flies gnat small fly soil larvae',
     sections: [
@@ -296,7 +323,7 @@ const List<Problem> pestsAndDiseases = [
   ),
   Problem(
     name: 'Mealybugs',
-    icon: Icons.bug_report_outlined,
+    icon: ThicketIcons.bug,
     summary: 'White, cottony fluff in the joints',
     keywords: 'white cotton fuzzy fluff mealy',
     sections: [
@@ -314,7 +341,7 @@ const List<Problem> pestsAndDiseases = [
   ),
   Problem(
     name: 'Scale',
-    icon: Icons.bug_report_outlined,
+    icon: ThicketIcons.bug,
     summary: 'Brown bumps stuck to stems',
     keywords: 'bumps shell brown sticky honeydew',
     sections: [
@@ -333,7 +360,7 @@ const List<Problem> pestsAndDiseases = [
   ),
   Problem(
     name: 'Thrips',
-    icon: Icons.bug_report_outlined,
+    icon: ThicketIcons.bug,
     summary: 'Silvery streaks with black specks',
     keywords: 'silver streaks thin insects',
     sections: [
@@ -352,7 +379,7 @@ const List<Problem> pestsAndDiseases = [
   ),
   Problem(
     name: 'Aphids',
-    icon: Icons.bug_report_outlined,
+    icon: ThicketIcons.bug,
     summary: 'Clusters of small bugs on new growth',
     keywords: 'greenfly green black clusters sticky',
     sections: [
@@ -370,7 +397,7 @@ const List<Problem> pestsAndDiseases = [
   ),
   Problem(
     name: 'Whiteflies',
-    icon: Icons.bug_report_outlined,
+    icon: ThicketIcons.bug,
     summary: 'White specks that fly up when touched',
     keywords: 'white fly flies cloud',
     sections: [
@@ -388,7 +415,7 @@ const List<Problem> pestsAndDiseases = [
   ),
   Problem(
     name: 'Root rot',
-    icon: Icons.water_damage_outlined,
+    icon: ThicketIcons.water,
     summary: 'Wilting in wet soil, mushy roots',
     keywords: 'rot overwatering smell roots brown',
     sections: [
@@ -410,7 +437,7 @@ const List<Problem> pestsAndDiseases = [
   ),
   Problem(
     name: 'Powdery mildew',
-    icon: Icons.coronavirus_outlined,
+    icon: ThicketIcons.diagnose,
     summary: 'White, dusty coating on leaves',
     keywords: 'white powder dust fungus mould mold',
     sections: [
@@ -428,7 +455,7 @@ const List<Problem> pestsAndDiseases = [
   ),
   Problem(
     name: 'Leaf spot',
-    icon: Icons.coronavirus_outlined,
+    icon: ThicketIcons.diagnose,
     summary: 'Dark spots, often ringed in yellow',
     keywords: 'fungal bacterial brown black spots',
     sections: [
@@ -446,7 +473,7 @@ const List<Problem> pestsAndDiseases = [
   ),
   Problem(
     name: 'Mould on the soil',
-    icon: Icons.grass_outlined,
+    icon: ThicketIcons.fungus,
     summary: 'White fuzz, harmless to the plant',
     keywords: 'mold fuzz white soil surface fungus',
     sections: [

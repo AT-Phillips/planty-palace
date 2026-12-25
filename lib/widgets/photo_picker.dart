@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import 'app_bottom_sheet.dart';
 import 'app_dialogs.dart';
+import '../styles/thicket_icons.dart';
 
 /// What came back from [choosePhoto]: a new [file], or a request to remove
 /// the current one.
@@ -22,18 +23,18 @@ Future<PhotoChoice?> choosePhoto(
     title: title,
     actions: [
       const AppSheetAction(
-        icon: Icons.camera_alt_outlined,
+        icon: ThicketIcons.camera,
         label: 'Take a photo',
         value: 'camera',
       ),
       const AppSheetAction(
-        icon: Icons.photo_library_outlined,
+        icon: ThicketIcons.gallery,
         label: 'Choose from library',
         value: 'library',
       ),
       if (canRemove)
         const AppSheetAction(
-          icon: Icons.delete_outline,
+          icon: ThicketIcons.trash,
           label: 'Remove photo',
           value: 'remove',
           destructive: true,

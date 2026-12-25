@@ -80,6 +80,10 @@ class Palette extends ThemeExtension<Palette> {
   /// Inactive icon/label color on the dark [nav] bar.
   final Color navInk;
 
+  /// The deep panel a screen opens with, and the leaves drawn on it.
+  final Color canopy;
+  final Color canopyLeaf;
+
   /// Resting elevation for cards and rows.
   final List<BoxShadow> shadowLo;
 
@@ -106,6 +110,8 @@ class Palette extends ThemeExtension<Palette> {
     required this.amberSoft,
     required this.nav,
     required this.navInk,
+    required this.canopy,
+    required this.canopyLeaf,
     required this.shadowLo,
     required this.shadowHi,
   });
@@ -115,7 +121,7 @@ class Palette extends ThemeExtension<Palette> {
   // beyond the light/dark lift, because they encode meaning rather than taste.
   // ---------------------------------------------------------------------
 
-  static const _fernLight = Color(0xFF1F9D63);
+  static const _fernLight = Color(0xFF177A4A);
   static const _fernDark = Color(0xFF45C486);
   static const _fernSoftLight = Color(0xFFE4F3EA);
   static const _fernSoftDark = Color(0xFF172C22);
@@ -123,11 +129,11 @@ class Palette extends ThemeExtension<Palette> {
   static const _sageDark = Color(0xFF6FBE95);
   static const _mintLight = Color(0xFF33B579);
   static const _mintDark = Color(0xFF52D095);
-  static const _coralLight = Color(0xFFDB5F38);
+  static const _coralLight = Color(0xFFB84420);
   static const _coralDark = Color(0xFFE8825F);
   static const _coralSoftLight = Color(0xFFF8E4DC);
   static const _coralSoftDark = Color(0xFF2E1E18);
-  static const _amberLight = Color(0xFFB7841F);
+  static const _amberLight = Color(0xFF8A6212);
   static const _amberDark = Color(0xFFD6AC5A);
   static const _amberSoftLight = Color(0xFFF5EAD2);
   static const _amberSoftDark = Color(0xFF2C2414);
@@ -162,6 +168,8 @@ class Palette extends ThemeExtension<Palette> {
     required Color line,
     required Color nav,
     required Color navInk,
+    required Color canopy,
+    required Color canopyLeaf,
   }) {
     final isDark = brightness == Brightness.dark;
     return Palette(
@@ -184,6 +192,8 @@ class Palette extends ThemeExtension<Palette> {
       amberSoft: isDark ? _amberSoftDark : _amberSoftLight,
       nav: nav,
       navInk: navInk,
+      canopy: canopy,
+      canopyLeaf: canopyLeaf,
       shadowLo: isDark ? _shadowLoDark : _shadowLoLight,
       shadowHi: isDark ? _shadowHiDark : _shadowHiLight,
     );
@@ -201,24 +211,28 @@ class Palette extends ThemeExtension<Palette> {
     cardRaised: const Color(0xFFFFFFFF),
     ink: const Color(0xFF14201A),
     inkSoft: const Color(0xFF5C6A61),
-    inkFaint: const Color(0xFF8A968C),
+    inkFaint: const Color(0xFF637067),
     line: const Color(0xFFDDE4DB),
     nav: const Color(0xFF131A16),
     navInk: const Color(0xFFC7CFC5),
+    canopy: const Color(0xFF1F4A36),
+    canopyLeaf: const Color(0xFF2E6B4F),
   );
 
   static final forestDark = Palette._variant(
     brightness: Brightness.dark,
     ground: const Color(0xFF0C1310),
-    ground2: const Color(0xFF0A100D),
+    ground2: const Color(0xFF18221C),
     card: const Color(0xFF18211C),
     cardRaised: const Color(0xFF1F2A24),
     ink: const Color(0xFFE9F0E8),
     inkSoft: const Color(0xFF9BA89E),
-    inkFaint: const Color(0xFF6E7B71),
+    inkFaint: const Color(0xFF839086),
     line: const Color(0xFF26312A),
     nav: const Color(0xFF060A08),
     navInk: const Color(0xFFB9C2B7),
+    canopy: const Color(0xFF17372A),
+    canopyLeaf: const Color(0xFF235440),
   );
 
   // ---------------------------------------------------------------------
@@ -235,24 +249,28 @@ class Palette extends ThemeExtension<Palette> {
     cardRaised: const Color(0xFFFFFFFF),
     ink: const Color(0xFF141B26),
     inkSoft: const Color(0xFF5A6675),
-    inkFaint: const Color(0xFF8A94A2),
+    inkFaint: const Color(0xFF616C7B),
     line: const Color(0xFFDBE2EA),
     nav: const Color(0xFF121822),
     navInk: const Color(0xFFC5CCD6),
+    canopy: const Color(0xFF1E3A52),
+    canopyLeaf: const Color(0xFF2E5674),
   );
 
   static final midnightDark = Palette._variant(
     brightness: Brightness.dark,
     ground: const Color(0xFF0B1018),
-    ground2: const Color(0xFF080D14),
+    ground2: const Color(0xFF172029),
     card: const Color(0xFF161E29),
     cardRaised: const Color(0xFF1E2733),
     ink: const Color(0xFFE7ECF3),
     inkSoft: const Color(0xFF98A3B2),
-    inkFaint: const Color(0xFF6C7787),
+    inkFaint: const Color(0xFF818C9C),
     line: const Color(0xFF242E3B),
     nav: const Color(0xFF05080D),
     navInk: const Color(0xFFB6BECA),
+    canopy: const Color(0xFF152A3D),
+    canopyLeaf: const Color(0xFF213F58),
   );
 
   static final slateLight = Palette._variant(
@@ -263,24 +281,28 @@ class Palette extends ThemeExtension<Palette> {
     cardRaised: const Color(0xFFFFFFFF),
     ink: const Color(0xFF191B1E),
     inkSoft: const Color(0xFF5F646A),
-    inkFaint: const Color(0xFF8D9299),
+    inkFaint: const Color(0xFF666B72),
     line: const Color(0xFFDEE0E3),
     nav: const Color(0xFF16181B),
     navInk: const Color(0xFFC8CACD),
+    canopy: const Color(0xFF2F3B40),
+    canopyLeaf: const Color(0xFF465860),
   );
 
   static final slateDark = Palette._variant(
     brightness: Brightness.dark,
     ground: const Color(0xFF101215),
-    ground2: const Color(0xFF0C0E10),
+    ground2: const Color(0xFF1C1F23),
     card: const Color(0xFF1B1E22),
     cardRaised: const Color(0xFF23272C),
     ink: const Color(0xFFEAECEE),
     inkSoft: const Color(0xFF9CA1A8),
-    inkFaint: const Color(0xFF70757C),
+    inkFaint: const Color(0xFF858A92),
     line: const Color(0xFF282C31),
     nav: const Color(0xFF080A0C),
     navInk: const Color(0xFFBBBFC4),
+    canopy: const Color(0xFF222B2F),
+    canopyLeaf: const Color(0xFF35434A),
   );
 
   static final charcoalLight = Palette._variant(
@@ -291,24 +313,28 @@ class Palette extends ThemeExtension<Palette> {
     cardRaised: const Color(0xFFFFFFFF),
     ink: const Color(0xFF1C1A16),
     inkSoft: const Color(0xFF63605A),
-    inkFaint: const Color(0xFF918D85),
+    inkFaint: const Color(0xFF6B6760),
     line: const Color(0xFFE1DDD5),
     nav: const Color(0xFF19170F),
     navInk: const Color(0xFFCCC8C0),
+    canopy: const Color(0xFF3B3A26),
+    canopyLeaf: const Color(0xFF57563A),
   );
 
   static final charcoalDark = Palette._variant(
     brightness: Brightness.dark,
     ground: const Color(0xFF121110),
-    ground2: const Color(0xFF0D0C0B),
+    ground2: const Color(0xFF211F1C),
     card: const Color(0xFF1E1C1A),
     cardRaised: const Color(0xFF272522),
     ink: const Color(0xFFEEEBE6),
     inkSoft: const Color(0xFFA09B94),
-    inkFaint: const Color(0xFF757068),
+    inkFaint: const Color(0xFF8B857D),
     line: const Color(0xFF2C2A27),
     nav: const Color(0xFF0A0908),
     navInk: const Color(0xFFC0BCB5),
+    canopy: const Color(0xFF2A291B),
+    canopyLeaf: const Color(0xFF424129),
   );
 
   /// All variants in picker order, paired light/dark. Index matches
@@ -319,6 +345,28 @@ class Palette extends ThemeExtension<Palette> {
     (slateLight, slateDark),
     (charcoalLight, charcoalDark),
   ];
+
+  /// Text and drawings on [canopy]: the cream of the logo.
+  Color get onCanopy => const Color(0xFFFAF7EC);
+  Color get onCanopySoft => const Color(0xC7FAF7EC);
+
+  bool get _isDark => ink.computeLuminance() > 0.5;
+
+  /// One color per kind of care, so a list can be read at a glance. Being
+  /// overdue is always [coral], whatever the kind.
+  Color get water =>
+      _isDark ? const Color(0xFF79BDD8) : const Color(0xFF2A7896);
+  Color get feed => amber;
+  Color get repot =>
+      _isDark ? const Color(0xFFD6A27E) : const Color(0xFF9C5B38);
+  Color get prune =>
+      _isDark ? const Color(0xFFAFC583) : const Color(0xFF5F7634);
+
+  /// Text and icons on top of [fern] or [coral]: white on the deep light-mode
+  /// shades, near-black on the pale dark-mode ones.
+  Color get onAccent => isDark ? const Color(0xFF0C1F15) : Colors.white;
+
+  bool get isDark => ground.computeLuminance() < 0.2;
 
   /// Resolves the palette for a variant index + brightness, clamping an
   /// out-of-range index to Forest rather than throwing.
@@ -351,6 +399,8 @@ class Palette extends ThemeExtension<Palette> {
     Color? amberSoft,
     Color? nav,
     Color? navInk,
+    Color? canopy,
+    Color? canopyLeaf,
     List<BoxShadow>? shadowLo,
     List<BoxShadow>? shadowHi,
   }) {
@@ -374,6 +424,8 @@ class Palette extends ThemeExtension<Palette> {
       amberSoft: amberSoft ?? this.amberSoft,
       nav: nav ?? this.nav,
       navInk: navInk ?? this.navInk,
+      canopy: canopy ?? this.canopy,
+      canopyLeaf: canopyLeaf ?? this.canopyLeaf,
       shadowLo: shadowLo ?? this.shadowLo,
       shadowHi: shadowHi ?? this.shadowHi,
     );
@@ -403,6 +455,8 @@ class Palette extends ThemeExtension<Palette> {
       amberSoft: c(amberSoft, other.amberSoft),
       nav: c(nav, other.nav),
       navInk: c(navInk, other.navInk),
+      canopy: c(canopy, other.canopy),
+      canopyLeaf: c(canopyLeaf, other.canopyLeaf),
       shadowLo: BoxShadow.lerpList(shadowLo, other.shadowLo, t) ?? shadowLo,
       shadowHi: BoxShadow.lerpList(shadowHi, other.shadowHi, t) ?? shadowHi,
     );

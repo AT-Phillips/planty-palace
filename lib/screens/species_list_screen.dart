@@ -106,25 +106,43 @@ class _SpeciesListScreenState extends State<SpeciesListScreen> {
                       title: 'Nothing fits all of that',
                       message: 'Turn off a filter to see more plants.',
                     )
-                    : ListView.builder(
-                      padding: const EdgeInsets.only(bottom: 24),
-                      itemCount: species.length,
-                      itemBuilder:
-                          (context, i) => SpeciesRow(
-                            key: ValueKey(species[i].id),
-                            species: species[i],
-                            onTap:
-                                () => Navigator.push(
-                                  context,
-                                  appRoute<void>(
-                                    SpeciesDetailScreen(species: species[i]),
-                                  ),
-                                ),
-                          ),
-                    ),
+                    : _grid(species),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _grid(List<PerenualSpeciesSummary> species) {
+    // Room for two lines of caption at whatever text size the phone uses.
+    final caption = 14 + MediaQuery.textScalerOf(context).scale(43);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final columns = box.maxWidth > 600 ? 4 : 2;
+        final width =
+            (box.maxWidth - Gap.screen * 2 - 14 * (columns - 1)) / columns;
+        return GridView.builder(
+          padding: const EdgeInsets.fromLTRB(Gap.screen, 8, Gap.screen, 24),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            mainAxisSpacing: 20,
+            crossAxisSpacing: 14,
+            mainAxisExtent: width + caption,
+          ),
+          itemCount: species.length,
+          itemBuilder:
+              (context, i) => SpeciesTile(
+                key: ValueKey(species[i].id),
+                species: species[i],
+                width: width,
+                onTap:
+                    () => Navigator.push(
+                      context,
+                      appRoute<void>(SpeciesDetailScreen(species: species[i])),
+                    ),
+              ),
+        );
+      },
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../styles/app_theme.dart';
+import 'foliage.dart';
 
 /// A polished empty-state placeholder: icon in a soft circle, a title,
 /// supporting copy, and an optional call-to-action — instead of a single
@@ -39,20 +40,22 @@ class EmptyState extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // A soft fern disc rather than the recessed ground tone,
-                    // which was very nearly invisible against the page.
-                    Container(
-                      padding: const EdgeInsets.all(24),
-                      decoration: BoxDecoration(
-                        color: p.fernSoft,
-                        shape: BoxShape.circle,
+                    // The subject growing out of the logo's three leaves.
+                    SizedBox(
+                      width: 150,
+                      height: 104,
+                      child: CustomPaint(
+                        painter: _ThreeLeaves(p.canopy, p.canopyLeaf),
+                        child: Align(
+                          alignment: const Alignment(0, 0.28),
+                          child: Icon(icon, size: 34, color: p.onCanopy),
+                        ),
                       ),
-                      child: Icon(icon, size: 42, color: p.fern),
                     ),
                     const SizedBox(height: 22),
                     Text(
                       title,
-                      style: AppTheme.plantNameStyle(context, size: 21),
+                      style: AppTheme.plantNameStyle(context, size: 24),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 8),
@@ -60,7 +63,7 @@ class EmptyState extends StatelessWidget {
                       message,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: 15,
                         height: 1.5,
                         color: p.inkSoft,
                       ),
@@ -79,4 +82,26 @@ class EmptyState extends StatelessWidget {
           ),
     );
   }
+}
+
+class _ThreeLeaves extends CustomPainter {
+  final Color front;
+  final Color back;
+
+  _ThreeLeaves(this.front, this.back);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final foot = Offset(size.width / 2, size.height);
+    final h = size.height;
+    final side = Paint()..color = back.withValues(alpha: 0.5);
+    for (final lean in const [-0.85, 0.85]) {
+      canvas.drawPath(leafPath(foot, h * 0.86, angle: lean, width: 0.6), side);
+    }
+    canvas.drawPath(leafPath(foot, h, width: 0.86), Paint()..color = front);
+  }
+
+  @override
+  bool shouldRepaint(_ThreeLeaves old) =>
+      old.front != front || old.back != back;
 }
