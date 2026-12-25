@@ -9,7 +9,7 @@ import 'primitives.dart';
 import 'section_header.dart';
 
 /// The next seven days in a row, each marked with what it holds. Tapping one
-/// lists its jobs underneath.
+/// lists its jobs underneath. In a quiet week, whatever comes next instead.
 class WeekAhead extends StatefulWidget {
   final List<CareTask> tasks;
   final ValueChanged<CareTask> onOpen;
@@ -25,6 +25,43 @@ class _WeekAheadState extends State<WeekAhead> {
 
   static const _letters = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+  Widget _row(CareTask task) => AppRow(
+    padding: const EdgeInsets.symmetric(horizontal: Gap.screen, vertical: 7),
+    leading: PlantThumbnail(plant: task.plant, size: 42),
+    title: '${task.kind.label} ${task.plant.name}',
+    subtitle: task.kind.dueText(task.plant),
+    trailing: Icon(
+      task.kind.icon,
+      size: 20,
+      color: task.kind.color(context.palette),
+    ),
+    onTap: () => widget.onOpen(task),
+  );
+
+  Widget _nextUp() {
+    // With work to do today, weeks away can wait.
+    if (widget.tasks.any((t) => t.isDue)) return const SizedBox.shrink();
+    // Tasks come most urgent first.
+    final later = widget.tasks.where((t) => t.dueIn > 7).take(3).toList();
+    if (later.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 30),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: Gap.screen),
+            child: SectionHeader(
+              'Next up',
+              padding: EdgeInsets.only(bottom: 4),
+            ),
+          ),
+          for (final task in later) _row(task),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
@@ -32,7 +69,7 @@ class _WeekAheadState extends State<WeekAhead> {
     for (final t in widget.tasks) {
       if (t.dueIn >= 1 && t.dueIn <= 7) (byDay[t.dueIn] ??= []).add(t);
     }
-    if (byDay.isEmpty) return const SizedBox.shrink();
+    if (byDay.isEmpty) return _nextUp();
 
     // The first day with something on it, until one is picked.
     final first = byDay.keys.reduce((a, b) => a < b ? a : b);
@@ -99,22 +136,7 @@ class _WeekAheadState extends State<WeekAhead> {
                       style: TextStyle(fontSize: 14, color: p.inkSoft),
                     ),
                   ),
-                for (final task in byDay[day] ?? const <CareTask>[])
-                  AppRow(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: Gap.screen,
-                      vertical: 7,
-                    ),
-                    leading: PlantThumbnail(plant: task.plant, size: 42),
-                    title: '${task.kind.label} ${task.plant.name}',
-                    subtitle: task.kind.dueText(task.plant),
-                    trailing: Icon(
-                      task.kind.icon,
-                      size: 20,
-                      color: task.kind.color(p),
-                    ),
-                    onTap: () => widget.onOpen(task),
-                  ),
+                for (final task in byDay[day] ?? const <CareTask>[]) _row(task),
               ],
             ),
           ),

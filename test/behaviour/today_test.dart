@@ -80,6 +80,27 @@ void main() {
     expect(find.text('Bedroom'), findsOneWidget);
   });
 
+  testWidgets('a quiet week still says what comes next', (tester) async {
+    installFakeRepositories(
+      plantRepository: FakePlantRepository(
+        plants: [
+          Plant.fromMap({
+            ...samplePlants()[0].toMap(),
+            'name': 'Cactus',
+            'wateringIntervalDays': 20,
+            'lastWatered': DateTime.now().toIso8601String(),
+            'fertilizingIntervalDays': null,
+          }, id: 'c'),
+        ],
+      ),
+    );
+    await pumpScreen(tester, const MainShell());
+
+    expect(find.text('Next up'), findsOneWidget);
+    expect(find.text('Water Cactus'), findsOneWidget);
+    expect(find.text('In 20 days'), findsOneWidget);
+  });
+
   testWidgets('ticking a task writes once, and undo takes it back', (
     tester,
   ) async {
