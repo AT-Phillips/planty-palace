@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../services/plant_repository.dart';
 import '../services/plant_store.dart';
 import '../styles/app_theme.dart';
 import '../styles/thicket_icons.dart';
 import '../utils/care_kind.dart';
 import '../utils/care_task.dart';
+import '../utils/haptics.dart';
 import '../widgets/account_button.dart';
 import '../widgets/app_dialogs.dart';
 import '../widgets/care_task_sheet.dart';
@@ -172,28 +174,46 @@ class _TodayScreenState extends State<TodayScreen> {
   }
 
   Widget _done(List<DoneTask> done) {
-    final p = context.palette;
     return Padding(
       padding: const EdgeInsets.fromLTRB(Gap.screen, 28, Gap.screen, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionHeader('Done today', count: done.length),
-          for (final d in done)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(
-                children: [
-                  Icon(ThicketIcons.check, size: 18, color: d.kind.color(p)),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      '${d.kind.pastTense} ${_store.plant(d.plantId)!.name}',
-                      style: TextStyle(fontSize: 14.5, color: p.inkSoft),
-                    ),
-                  ),
-                ],
-              ),
+          for (final d in done) _doneRow(d),
+        ],
+      ),
+    );
+  }
+
+  Widget _doneRow(DoneTask done) {
+    final p = context.palette;
+    final what = '${done.kind.pastTense} ${_store.plant(done.plantId)!.name}';
+    final undo = _store.undoFor(done);
+    return SizedBox(
+      height: 44,
+      child: Row(
+        children: [
+          Icon(ThicketIcons.check, size: 18, color: done.kind.color(p)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              what,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 14.5, color: p.inkSoft),
+            ),
+          ),
+          if (undo != null)
+            IconButton(
+              tooltip: 'Undo: $what',
+              icon: Icon(ThicketIcons.undo, size: 19, color: p.inkSoft),
+              onPressed: () {
+                Haptics.light();
+                // The message that offered the same thing is out of date now.
+                ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+                _store.takeBack([undo]);
+              },
             ),
         ],
       ),
@@ -234,6 +254,11 @@ class _TodayScreenState extends State<TodayScreen> {
     final suggestion = _store.suggestions.firstOrNull;
     return RefreshIndicator.adaptive(
       onRefresh: _store.load,
+      // Beside the date, clear of the heading.
+      edgeOffset: 2,
+      displacement: 0,
+      color: context.palette.onCanopy,
+      backgroundColor: context.palette.canopyLeaf,
       child: ListView(
         // Only so it can be pulled to refresh when the list is short; the
         // content itself stays put.

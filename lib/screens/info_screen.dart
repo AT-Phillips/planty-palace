@@ -66,7 +66,9 @@ class InfoScreen extends StatelessWidget {
   Widget _opening(BuildContext context) {
     final p = context.palette;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 28),
+      padding: EdgeInsets.only(
+        bottom: 28 + MediaQuery.paddingOf(context).bottom,
+      ),
       child: CanopyPanel(
         borderRadius: AppRadius.leaf(130),
         padding: const EdgeInsets.all(16),

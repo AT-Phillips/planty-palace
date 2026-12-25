@@ -8,6 +8,7 @@ import '../services/notification_service.dart';
 import '../services/perenual_service.dart';
 import '../services/plant_store.dart';
 import '../utils/app_page_route.dart';
+import '../utils/system_bars.dart';
 import '../widgets/app_dialogs.dart';
 import '../widgets/main_bottom_nav_bar.dart';
 import 'add_plant_screen.dart';
@@ -188,11 +189,14 @@ class MainShellState extends State<MainShell> with WidgetsBindingObserver {
         bottomNavigationBar: ListenableBuilder(
           listenable: _store,
           builder:
-              (context, _) => MainBottomNavBar(
-                selectedIndex: _index,
-                dueCount: _store.tasks.where((t) => t.isDue).length,
-                onTap: _select,
-                onAdd: addPlant,
+              (context, _) => AnnotatedRegion<SystemUiOverlayStyle>(
+                value: bottomButtons(onDark: true),
+                child: MainBottomNavBar(
+                  selectedIndex: _index,
+                  dueCount: _store.tasks.where((t) => t.isDue).length,
+                  onTap: _select,
+                  onAdd: addPlant,
+                ),
               ),
         ),
       ),

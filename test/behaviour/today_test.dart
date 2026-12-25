@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:planty_palace/screens/main_shell.dart';
+import 'package:planty_palace/services/plant_store.dart';
 import 'package:planty_palace/widgets/care_task_sheet.dart';
 import 'package:planty_palace/widgets/section_header.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -63,6 +64,22 @@ void main() {
 
     await tap(tester, find.text('Undo'));
     expect(repository.calls.last, 'undoCare:1');
+    expect(repository.plant('p4').lastWatered, before);
+    expect(find.text('4 things to do'), findsOneWidget);
+    expect(find.text('Watered Pilea'), findsNothing);
+  });
+
+  testWidgets('something done can be undone after the message has gone, even '
+      'once the app has been reopened', (tester) async {
+    await pumpScreen(tester, const MainShell());
+    final before = repository.plant('p4').lastWatered;
+    await tap(tester, check('Pilea', 'water'));
+
+    PlantStore.instance.reset();
+    await PlantStore.instance.load();
+    await tester.pumpAndSettle();
+    await tap(tester, find.byTooltip('Undo: Watered Pilea'));
+
     expect(repository.plant('p4').lastWatered, before);
     expect(find.text('4 things to do'), findsOneWidget);
     expect(find.text('Watered Pilea'), findsNothing);

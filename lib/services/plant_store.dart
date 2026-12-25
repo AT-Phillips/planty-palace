@@ -12,9 +12,6 @@ import 'auth_service.dart';
 import 'notification_service.dart';
 import 'plant_repository.dart';
 
-/// Something already done today.
-typedef DoneTask = ({String logId, String plantId, CareKind kind});
-
 /// The user's plants and Spaces, held once for the whole app.
 ///
 /// Every screen reads from here, so watering a plant on one tab is already
@@ -138,50 +135,79 @@ class PlantStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Where the newest plant went, which is the likeliest place for the next.
+  Garden? get usualSpace {
+    final newest = _plants
+        .where((p) => space(p.gardenId) != null)
+        .fold<Plant?>(
+          null,
+          (a, b) =>
+              a == null || (b.createdAt ?? '').compareTo(a.createdAt ?? '') > 0
+                  ? b
+                  : a,
+        );
+    return space(newest?.gardenId) ?? _spaces.firstOrNull;
+  }
+
   // --- Care -----------------------------------------------------------------
 
   /// Records [tasks] as done now. The returned function takes it all back.
   VoidCallback complete(List<CareTask> tasks) {
     final now = DateTime.now();
-    final write = _repository.recordCare([
+    final items = [
       for (final t in tasks)
-        (
-          plantId: t.plant.id!,
-          kind: t.kind,
-          gaps:
-              t.kind.gapsAfter(plant(t.plant.id) ?? t.plant, now)[t.kind.name],
-        ),
+        (plant: plant(t.plant.id) ?? t.plant, kind: t.kind),
+    ];
+    final write = _repository.recordCare([
+      for (final (:plant, :kind) in items)
+        (plant: plant, kind: kind, gaps: kind.gapsAfter(plant, now)[kind.name]),
     ], now);
     final undo = <CareUndo>[];
-    for (var i = 0; i < tasks.length; i++) {
-      final task = tasks[i];
-      final before = plant(task.plant.id) ?? task.plant;
-      undo.add((
-        plantId: before.id!,
-        kind: task.kind,
+    for (final (i, (:plant, :kind)) in items.indexed) {
+      final CareUndo u = (
+        plantId: plant.id!,
+        kind: kind,
         logId: write.logIds[i],
-        previous: task.kind.lastPerformed(before),
-        snoozedUntil: before.snoozes[task.kind.name],
-        gaps: before.gaps,
-      ));
-      _replace(task.kind.withPerformed(before, now));
+        previous: kind.lastPerformed(plant),
+        snoozedUntil: plant.snoozes[kind.name],
+        gaps: plant.gaps,
+      );
+      undo.add(u);
+      _replace(kind.withPerformed(plant, now));
       _doneToday = [
-        (logId: write.logIds[i], plantId: before.id!, kind: task.kind),
+        (logId: u.logId, plantId: u.plantId, kind: kind, undo: u),
         ..._doneToday,
       ];
     }
     _changed();
     _guard(write.done);
+    return () => takeBack(undo);
+  }
 
-    return () {
-      for (final u in undo) {
-        final current = plant(u.plantId);
-        if (current != null) _replace(_restored(current, u));
-        _doneToday = _doneToday.where((d) => d.logId != u.logId).toList();
-      }
-      _changed();
-      _guard(_repository.undoCare(undo));
-    };
+  /// Puts things marked as done back to how they were. Anything already taken
+  /// back is left alone.
+  void takeBack(List<CareUndo> items) {
+    final still = {for (final d in _doneToday) d.logId};
+    final undo = items.where((u) => still.contains(u.logId)).toList();
+    if (undo.isEmpty) return;
+    for (final u in undo) {
+      final current = plant(u.plantId);
+      if (current != null) _replace(_restored(current, u));
+    }
+    final gone = {for (final u in undo) u.logId};
+    _doneToday = _doneToday.where((d) => !gone.contains(d.logId)).toList();
+    _changed();
+    _guard(_repository.undoCare(undo));
+  }
+
+  /// What taking [done] back needs, or null if it can't be: only the latest
+  /// time a job was done says what came before it.
+  CareUndo? undoFor(DoneTask done) {
+    final latest = doneToday.firstWhere(
+      (d) => d.plantId == done.plantId && d.kind == done.kind,
+      orElse: () => done,
+    );
+    return latest.logId == done.logId ? done.undo : null;
   }
 
   /// Puts a task off until [days] from today.

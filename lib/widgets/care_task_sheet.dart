@@ -117,7 +117,11 @@ class _CareTaskSheet extends StatelessWidget {
             const SizedBox(height: 20),
             FilledButton(
               onPressed: () => choose(_Choice.done),
-              child: Text('Mark as ${kind.pastTense.toLowerCase()}'),
+              child: Text(
+                kind.doneToday(plant)
+                    ? '${kind.pastTense} it again'
+                    : 'Mark as ${kind.pastTense.toLowerCase()}',
+              ),
             ),
             if (task.isDue) ...[
               const SizedBox(height: 16),

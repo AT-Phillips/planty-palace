@@ -151,7 +151,12 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
     final p = context.palette;
     return ListView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.fromLTRB(Gap.screen, 8, Gap.screen, 24),
+      padding: EdgeInsets.fromLTRB(
+        Gap.screen,
+        8,
+        Gap.screen,
+        24 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         CanopyPanel(
           padding: const EdgeInsets.fromLTRB(22, 22, 22, 22),
@@ -217,7 +222,10 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
   Widget _photoResults() {
     final p = context.palette;
     return ListView(
-      padding: const EdgeInsets.only(top: 8, bottom: 24),
+      padding: EdgeInsets.only(
+        top: 8,
+        bottom: 24 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Gap.screen),

@@ -122,7 +122,12 @@ class _SpeciesListScreenState extends State<SpeciesListScreen> {
         final width =
             (box.maxWidth - Gap.screen * 2 - 14 * (columns - 1)) / columns;
         return GridView.builder(
-          padding: const EdgeInsets.fromLTRB(Gap.screen, 8, Gap.screen, 24),
+          padding: EdgeInsets.fromLTRB(
+            Gap.screen,
+            8,
+            Gap.screen,
+            24 + MediaQuery.paddingOf(context).bottom,
+          ),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
             mainAxisSpacing: 20,

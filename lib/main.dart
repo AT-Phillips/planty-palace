@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'firebase_options.dart';
@@ -22,6 +23,7 @@ import 'services/unit_preferences.dart';
 import 'services/weather_preferences.dart';
 import 'styles/app_theme.dart';
 import 'utils/app_scroll_behavior.dart';
+import 'utils/system_bars.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -112,6 +114,13 @@ class ThicketApp extends StatelessWidget {
               darkTheme: AppTheme.darkTheme(paletteIndex: backgroundIndex),
               themeMode: mode,
               scrollBehavior: const AppScrollBehavior(),
+              builder:
+                  (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+                    value: bottomButtons(
+                      onDark: Theme.of(context).brightness == Brightness.dark,
+                    ),
+                    child: child!,
+                  ),
               home:
                   OnboardingPreferences.instance.completed.value
                       ? const MainShell()

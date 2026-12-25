@@ -23,6 +23,11 @@ typedef CareUndo =
       Map<String, List<int>> gaps,
     });
 
+/// One thing done, and what to put back if it is undone. Entries written by
+/// older versions don't say, so those have no [undo].
+typedef DoneTask =
+    ({String logId, String plantId, CareKind kind, CareUndo? undo});
+
 /// Firestore-backed replacement for the old local-SQLite DatabaseHelper.
 /// Every document lives under the current user's UID, so data is scoped per
 /// account and syncs across devices/reinstalls via the same Firebase Auth
@@ -164,7 +169,7 @@ class PlantRepository {
   }
 
   /// Care recorded since [since], newest first.
-  Future<List<({String logId, String plantId, CareKind kind})>> getCareSince(
+  Future<List<DoneTask>> getCareSince(
     DateTime since, {
     bool saved = false,
   }) async {
@@ -172,16 +177,7 @@ class PlantRepository {
         .where('wateredAt', isGreaterThanOrEqualTo: since.toIso8601String())
         .orderBy('wateredAt', descending: true)
         .get(GetOptions(source: saved ? Source.cache : Source.serverAndCache));
-    return [
-      for (final d in snapshot.docs)
-        (
-          logId: d.id,
-          plantId: d.data()['plantId'] as String,
-          kind: CareKindInfo.fromLogType(
-            d.data()['type'] as String? ?? 'watering',
-          ),
-        ),
-    ];
+    return [for (final d in snapshot.docs) _doneTask(d.id, d.data())];
   }
 
   // --- Plants ---
@@ -201,11 +197,39 @@ class PlantRepository {
     await _settled(_plants.doc(plant.id).update(plant.toMap()));
   }
 
+  static DoneTask _doneTask(String id, Map<String, dynamic> data) {
+    final plantId = data['plantId'] as String;
+    final kind = CareKindInfo.fromLogType(
+      data['type'] as String? ?? 'watering',
+    );
+    final before = data['before'];
+    return (
+      logId: id,
+      plantId: plantId,
+      kind: kind,
+      undo:
+          before is Map
+              ? (
+                plantId: plantId,
+                kind: kind,
+                logId: id,
+                previous: before['last'] as String?,
+                snoozedUntil: before['snoozedUntil'] as String?,
+                gaps: {
+                  if (before['gaps'] case final List gaps)
+                    kind.name: [for (final g in gaps) (g as num).toInt()],
+                },
+              )
+              : null,
+    );
+  }
+
   /// Records care as done at [at]: the plant's "last done" stamp and a history
-  /// entry, together. The entry ids come back at once, before the write lands,
+  /// entry, together. The entry also keeps what it replaced, so it can still
+  /// be undone after the app has been closed. The entry ids come back at once, before the write lands,
   /// so an undo is possible even offline.
   ({List<String> logIds, Future<void> done}) recordCare(
-    List<({String plantId, CareKind kind, List<int>? gaps})> items,
+    List<({Plant plant, CareKind kind, List<int>? gaps})> items,
     DateTime at,
   ) {
     final stamp = at.toIso8601String();
@@ -215,16 +239,21 @@ class PlantRepository {
     for (var start = 0; start < items.length; start += 200) {
       final batch = _db.batch();
       for (var i = start; i < items.length && i < start + 200; i++) {
-        final (:plantId, :kind, :gaps) = items[i];
-        batch.update(_plants.doc(plantId), {
+        final (:plant, :kind, :gaps) = items[i];
+        batch.update(_plants.doc(plant.id), {
           kind.lastPerformedField: stamp,
           'snoozes.${kind.name}': FieldValue.delete(),
           if (gaps != null) 'gaps.${kind.name}': gaps,
         });
         batch.set(logs[i], {
-          'plantId': plantId,
+          'plantId': plant.id,
           'wateredAt': stamp,
           'type': kind.logType,
+          'before': {
+            'last': kind.lastPerformed(plant),
+            'snoozedUntil': plant.snoozes[kind.name],
+            'gaps': plant.gaps[kind.name],
+          },
         });
       }
       commits.add(batch.commit());

@@ -112,7 +112,7 @@ class _PlantFormScreenState extends State<PlantFormScreen> {
       _lookUp();
     }
     if (_store.space(_spaceId) == null) {
-      _spaceId = _store.spaces.isEmpty ? null : _store.spaces.first.id;
+      _spaceId = _store.usualSpace?.id;
     }
   }
 

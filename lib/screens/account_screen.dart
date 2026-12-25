@@ -123,7 +123,9 @@ class _AccountScreenState extends State<AccountScreen> {
     return Scaffold(
       appBar: const TopBar(title: 'Settings'),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 28),
+        padding: EdgeInsets.only(
+          bottom: 28 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           if (!AuthService.instance.isAvailable)
             Padding(

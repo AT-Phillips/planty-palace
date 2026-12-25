@@ -147,7 +147,7 @@ class FakePlantRepository extends PlantRepository {
   }
 
   @override
-  Future<List<({String logId, String plantId, CareKind kind})>> getCareSince(
+  Future<List<DoneTask>> getCareSince(
     DateTime since, {
     bool saved = false,
   }) async {
@@ -156,7 +156,7 @@ class FakePlantRepository extends PlantRepository {
   }
 
   /// Care recorded today, newest first.
-  List<({String logId, String plantId, CareKind kind})> log = [];
+  List<DoneTask> log = [];
   int _nextLog = 0;
 
   /// Makes writes fail while reads carry on working.
@@ -169,13 +169,13 @@ class FakePlantRepository extends PlantRepository {
 
   @override
   ({List<String> logIds, Future<void> done}) recordCare(
-    List<({String plantId, CareKind kind, List<int>? gaps})> items,
+    List<({Plant plant, CareKind kind, List<int>? gaps})> items,
     DateTime at,
   ) {
     final ids = [for (final _ in items) 'log${_nextLog++}'];
     calls.add(
       'recordCare:'
-      '${items.map((i) => '${i.plantId}/${i.kind.name}').join(',')}',
+      '${items.map((i) => '${i.plant.id}/${i.kind.name}').join(',')}',
     );
     if (failWrites) {
       return (
@@ -188,18 +188,26 @@ class FakePlantRepository extends PlantRepository {
     }
     for (var i = 0; i < items.length; i++) {
       final map =
-          items[i].kind.withPerformed(plant(items[i].plantId), at).toMap();
+          items[i].kind.withPerformed(plant(items[i].plant.id!), at).toMap();
       if (items[i].gaps case final gaps?) {
         map['gaps'] = {
-          ...plant(items[i].plantId).gaps,
+          ...plant(items[i].plant.id!).gaps,
           items[i].kind.name: gaps,
         };
       }
-      _set(Plant.fromMap(map, id: items[i].plantId));
+      _set(Plant.fromMap(map, id: items[i].plant.id));
       log.insert(0, (
         logId: ids[i],
-        plantId: items[i].plantId,
+        plantId: items[i].plant.id!,
         kind: items[i].kind,
+        undo: (
+          plantId: items[i].plant.id!,
+          kind: items[i].kind,
+          logId: ids[i],
+          previous: items[i].kind.lastPerformed(items[i].plant),
+          snoozedUntil: items[i].plant.snoozes[items[i].kind.name],
+          gaps: items[i].plant.gaps,
+        ),
       ));
     }
     return (logIds: ids, done: Future.value());

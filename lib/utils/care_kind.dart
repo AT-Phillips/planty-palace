@@ -166,6 +166,11 @@ extension CareKindInfo on CareKind {
     return '$pastTense $ago days ago';
   }
 
+  bool doneToday(Plant plant) {
+    final last = DateTime.tryParse(lastPerformed(plant) ?? '')?.toLocal();
+    return last != null && daysFromToday(last) == 0;
+  }
+
   /// [Plant.gaps] once this has been done at [at]. Doing it again the same day
   /// says nothing about how often it's needed, so that doesn't count.
   Map<String, List<int>> gapsAfter(Plant plant, DateTime at) {

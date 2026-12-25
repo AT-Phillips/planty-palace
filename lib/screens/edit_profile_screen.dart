@@ -609,7 +609,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return Scaffold(
       appBar: const TopBar(title: 'Profile'),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(Gap.screen, 16, Gap.screen, 32),
+        padding: EdgeInsets.fromLTRB(
+          Gap.screen,
+          16,
+          Gap.screen,
+          32 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           _header(),
           Gap.lg,
