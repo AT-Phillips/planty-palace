@@ -393,19 +393,22 @@ void showAppSnack(
       SnackBar(
         content: Text(
           message,
-          style: const TextStyle(fontWeight: FontWeight.w500),
+          style: TextStyle(
+            fontWeight: FontWeight.w500,
+            color: error ? scheme.onError : p?.onCanopy,
+          ),
         ),
-        backgroundColor: error ? scheme.error : p?.nav,
+        backgroundColor: error ? scheme.error : p?.canopy,
         behavior: SnackBarBehavior.floating,
         duration: duration,
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.control),
         action:
             onUndo == null
                 ? null
                 : SnackBarAction(
                   label: undoLabel,
-                  textColor: error ? Colors.white : (p?.fern ?? Colors.white),
+                  textColor: error ? scheme.onError : p?.onCanopy,
                   onPressed: onUndo,
                 ),
       ),

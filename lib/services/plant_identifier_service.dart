@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:cloud_functions/cloud_functions.dart';
@@ -52,10 +53,8 @@ class PlantIdentifierService {
 
     final path =
         'identify_temp/$uid/${DateTime.now().millisecondsSinceEpoch}.jpg';
-    await FirebaseStorage.instance
-        .ref(path)
-        .putFile(photo)
-        .timeout(const Duration(seconds: 40));
+    final upload = FirebaseStorage.instance.ref(path);
+    await upload.putFile(photo).timeout(const Duration(seconds: 40));
 
     try {
       final result = await FirebaseFunctions.instance
@@ -68,6 +67,9 @@ class PlantIdentifierService {
           PlantSuggestion.fromMap(Map<String, dynamic>.from(entry)),
       ];
     } on FirebaseFunctionsException catch (e) {
+      // The function deletes the photo when it is done. If it never ran, this
+      // does; if it did, there is nothing left to delete.
+      unawaited(upload.delete().catchError((Object _) {}));
       if (e.code == 'resource-exhausted') throw IdentifyLimitReached();
       rethrow;
     }

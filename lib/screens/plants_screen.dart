@@ -73,7 +73,7 @@ class _PlantsScreenState extends State<PlantsScreen> {
   Future<void> _addSpace() async {
     final name = await showAppPrompt(
       context,
-      title: 'New Space',
+      title: 'New space',
       hintText: 'Living room, balcony…',
       confirmLabel: 'Create',
     );
@@ -162,11 +162,11 @@ class _PlantsScreenState extends State<PlantsScreen> {
     if (_store.spaces.isEmpty) {
       return EmptyState(
         icon: ThicketIcons.space,
-        title: 'No Spaces yet',
+        title: 'No spaces yet',
         message:
             'A Space is somewhere plants live: a room, a windowsill, the '
             'balcony.',
-        actionLabel: 'Create a Space',
+        actionLabel: 'Create a space',
         onAction: _addSpace,
       );
     }
@@ -218,7 +218,7 @@ class _PlantsScreenState extends State<PlantsScreen> {
                 if (_tab == _spacesTab)
                   IconButton(
                     onPressed: _addSpace,
-                    tooltip: 'New Space',
+                    tooltip: 'New space',
                     icon: const Icon(ThicketIcons.add),
                   )
                 else if (_tab == _cuttingsTab)

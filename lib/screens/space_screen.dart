@@ -23,7 +23,7 @@ class SpaceScreen extends StatelessWidget {
   Future<void> _rename(BuildContext context, Garden space) async {
     final name = await showAppPrompt(
       context,
-      title: 'Rename Space',
+      title: 'Rename space',
       initialValue: space.name,
     );
     if (name == null || name == space.name) return;
@@ -43,7 +43,7 @@ class SpaceScreen extends StatelessWidget {
     if (others.isEmpty) {
       showAppSnack(
         context,
-        'This is your only Space. Rename it, or create another one first.',
+        'This is your only space. Rename it, or create another one first.',
       );
       return;
     }
@@ -71,7 +71,7 @@ class SpaceScreen extends StatelessWidget {
             plants == 0
                 ? 'There are no plants in it.'
                 : 'Its plants move to ${moveTo.name}.',
-        confirmLabel: 'Delete Space',
+        confirmLabel: 'Delete space',
         destructive: true,
       );
       if (!confirmed || !context.mounted) return;
@@ -100,7 +100,7 @@ class SpaceScreen extends StatelessWidget {
         ),
         AppSheetAction(
           icon: ThicketIcons.trash,
-          label: 'Delete Space',
+          label: 'Delete space',
           value: 'delete',
           destructive: true,
         ),

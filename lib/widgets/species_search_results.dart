@@ -197,7 +197,7 @@ class _SpeciesSearchResultsState extends State<SpeciesSearchResults> {
               message:
                   _failed
                       ? "It isn't in Thicket's own library, and the online "
-                          'one could not be reached. Check your connection.'
+                          "one isn't answering right now. Try again later."
                       : 'Try another name or spelling.',
             ),
           ),

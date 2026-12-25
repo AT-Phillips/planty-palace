@@ -5,7 +5,7 @@
     "build": "tsc",
     "build:watch": "tsc --watch",
     "serve": "npm run build && firebase emulators:start --only functions,firestore",
-    "test": "npm run build && mocha lib/**/*.test.js --timeout 10000",
+    "test": "npm run build && firebase emulators:exec --only firestore --project demo-thicket \"mocha lib/**/*.test.js --timeout 20000 --exit\"",
     "deploy": "firebase deploy --only functions",
     "logs": "firebase functions:log"
   },

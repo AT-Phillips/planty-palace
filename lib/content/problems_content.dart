@@ -373,7 +373,7 @@ const List<Problem> pestsAndDiseases = [
         'What to do',
         'Isolate the plant and cut off the worst leaves. Rinse it, then treat '
             'with insecticidal soap or a spinosad spray, every week for a '
-            'month. They spread fast, so check the neighbours.',
+            'month. They spread fast, so check the neighbors.',
       ),
     ],
   ),
@@ -439,11 +439,11 @@ const List<Problem> pestsAndDiseases = [
     name: 'Powdery mildew',
     icon: ThicketIcons.diagnose,
     summary: 'White, dusty coating on leaves',
-    keywords: 'white powder dust fungus mould mold',
+    keywords: 'white powder dust fungus mould mold gray grey',
     sections: [
       (
         'How to spot it',
-        'White or grey powder on the leaves that you can rub off.',
+        'White or gray powder on the leaves that you can rub off.',
       ),
       (
         'What to do',
@@ -472,10 +472,10 @@ const List<Problem> pestsAndDiseases = [
     ],
   ),
   Problem(
-    name: 'Mould on the soil',
+    name: 'Mold on the soil',
     icon: ThicketIcons.fungus,
     summary: 'White fuzz, harmless to the plant',
-    keywords: 'mold fuzz white soil surface fungus',
+    keywords: 'mold mould fuzz white soil surface fungus',
     sections: [
       (
         'What it means',

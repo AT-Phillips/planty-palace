@@ -200,7 +200,7 @@ class _PlantFormScreenState extends State<PlantFormScreen> {
     const create = '+';
     final choice = await showAppActionSheet<String>(
       context,
-      title: 'Which Space is it in?',
+      title: 'Which space is it in?',
       actions: [
         for (final s in _store.spaces)
           AppSheetAction(
@@ -213,7 +213,7 @@ class _PlantFormScreenState extends State<PlantFormScreen> {
           ),
         const AppSheetAction(
           icon: ThicketIcons.add,
-          label: 'New Space',
+          label: 'New space',
           value: create,
         ),
       ],
@@ -225,7 +225,7 @@ class _PlantFormScreenState extends State<PlantFormScreen> {
     }
     final name = await showAppPrompt(
       context,
-      title: 'New Space',
+      title: 'New space',
       hintText: 'Living room, balcony…',
       confirmLabel: 'Create',
     );

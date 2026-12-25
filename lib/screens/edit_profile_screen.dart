@@ -258,7 +258,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       context,
       title: 'Delete account?',
       message:
-          'This permanently deletes every Space, plant, cutting and '
+          'This permanently deletes every space, plant, cutting and '
           'photo tied to this account. It cannot be undone.',
       confirmLabel: 'Delete everything',
       destructive: true,

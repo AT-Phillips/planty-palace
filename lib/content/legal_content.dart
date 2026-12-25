@@ -5,7 +5,7 @@
 import 'app_links.dart';
 
 const String privacyPolicyText = '''
-Last updated: July 2026
+Last updated: December 2026
 
 Thicket ("the app") is a plant-care tracking app. We built Thicket to respect your privacy: we collect as little as possible, we never sell your data, and we never track you across other apps or websites.
 
@@ -18,12 +18,13 @@ Our commitments to you:
 What we collect:
 - Photos of your plants that you choose to add.
 - Plant and care data you enter (names, species, watering and other care schedules, notes).
+- A name and profile picture, only if you add them.
 - Your email address, only if you choose to create an account with an email and password. Anonymous use requires no email.
-- Approximate location, only if you enable weather or search for a city, used solely to show local weather relevant to your plants' care.
+- Your location, only if you allow it or choose a city, used solely to show local weather. It is rounded to a square about 10 km across before we look up the weather, and we don't keep a record of where you are.
 
 How it's used:
 - Your plant and account data is stored securely via Firebase (Google Cloud) and used only to sync your data across your own devices.
-- Plant photos and search terms may be sent to third-party plant services (PlantNet, Perenual) solely to identify plants and retrieve care guidance — never for advertising.
+- A photo you ask us to identify is sent to Pl@ntNet and deleted from our storage straight after. Searches for plants or problems that aren't in the app's own library are sent to Perenual. The rounded location goes to OpenWeather. None of them are told who you are, and none of it is for advertising.
 - We never sell your data to anyone.
 
 Your choices and controls:

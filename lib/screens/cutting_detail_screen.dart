@@ -259,7 +259,7 @@ class _CuttingDetailScreenState extends State<CuttingDetailScreen> {
             child: PropagationThumbnail(
               propagation: _cutting,
               size: double.infinity,
-              borderRadius: AppRadius.lgAll,
+              borderRadius: AppRadius.leaf(220),
             ),
           ),
           const SizedBox(height: 12),

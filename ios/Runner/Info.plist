@@ -48,15 +48,15 @@
 
 	<!-- iOS Permissions -->
 	<key>NSCameraUsageDescription</key>
-	<string>This app uses your camera to identify plants by capturing leaf or flower photos.</string>
+	<string>Thicket uses the camera when you take a photo of a plant, to identify it or add it to your collection.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>This app allows you to select a photo from your library to help identify plants.</string>
+	<string>Thicket uses the photos you pick to identify a plant or add it to your collection.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>This app may save plant photos to your photo library if needed.</string>
+	<string>Thicket can save your plant photos to your library.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>This app uses your location to show local weather conditions relevant to your plants' care.</string>
+	<string>Thicket uses your approximate location to show the weather where your plants are.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>This app uses your location to show local weather conditions relevant to your plants' care.</string>
+	<string>Thicket uses your approximate location to show the weather where your plants are.</string>
 
 	<!-- Only standard OS-provided HTTPS/Keychain encryption is used (no
 	     custom crypto implemented in-app) - skips Apple's per-build export

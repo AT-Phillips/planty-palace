@@ -6,15 +6,15 @@ const List<(String, String)> faqEntries = [
   ),
   (
     "It isn't thirsty yet. What do I do?",
-    'Tap the task on Today and choose Tomorrow or In 3 days. If it keeps happening, open the plant and change its schedule: light, pot size and season all matter.',
+    'Tap the task on Today and choose Tomorrow or In 3 days. Thicket notices when you regularly water earlier or later than planned and suggests a better schedule. You can also change it yourself on its page.',
   ),
   (
     'I got the plant wrong. Can I change it?',
     "Yes. Open the plant, tap the three dots, then Edit. You can change its species, name, photo, Space and schedule. Its history stays.",
   ),
   (
-    'What are Spaces?',
-    'Places plants live: living room, balcony, office. Find them on the Plants tab. To move a plant, edit it and pick another Space.',
+    'What are spaces?',
+    'Places plants live: living room, balcony, office. Find them on the Plants tab. To move a plant, edit it and pick another space.',
   ),
   (
     'How do reminders work?',
@@ -22,7 +22,7 @@ const List<(String, String)> faqEntries = [
   ),
   (
     'The photo match is wrong, or there is none',
-    'Use a sharp photo of one leaf or flower, in good light, filling most of the frame. You can also search by name instead.',
+    'Use a sharp photo of one leaf or flower, in good light, filling most of the frame. You can also search by name instead. There is a limit to how many photos can be checked in a day; searching by name always works.',
   ),
   (
     'Will my plants be there on a new phone?',

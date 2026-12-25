@@ -102,9 +102,9 @@ void main() {
     await tap(tester, find.text('Spaces'));
     await tap(tester, find.text('Bedroom'));
     await tap(tester, find.byTooltip('More'));
-    await tap(tester, find.text('Delete Space'));
+    await tap(tester, find.text('Delete space'));
     expect(find.text('Its plants move to Living Room.'), findsOneWidget);
-    await tap(tester, find.text('Delete Space').last);
+    await tap(tester, find.text('Delete space').last);
 
     expect(repository.calls, ['deleteGarden:g2>g1']);
     expect(find.text('Bedroom'), findsNothing);
