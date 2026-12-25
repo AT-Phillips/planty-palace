@@ -2,6 +2,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions";
 import { getFirestore } from "firebase-admin/firestore";
 import { cachedFetch, normalizeKey } from "./cache";
+import { PERENUAL, requireUser, searchText, spend } from "./guard";
 import { perenualApiKey } from "./secrets";
 
 const PERENUAL_BASE = "https://perenual.com/api/v2";
@@ -122,7 +123,8 @@ async function fetchDetailLive(id: number, apiKey: string): Promise<SpeciesDetai
 }
 
 export const searchSpecies = onCall({ secrets: [perenualApiKey] }, async (request) => {
-  const query = (request.data?.query as string | undefined)?.trim();
+  const uid = requireUser(request);
+  const query = searchText(request.data?.query);
   if (!query) return [];
 
   try {
@@ -131,16 +133,21 @@ export const searchSpecies = onCall({ secrets: [perenualApiKey] }, async (reques
       "species_search_cache",
       normalizeKey(query),
       THIRTY_DAYS_MS,
-      () => fetchSearchLive(query, perenualApiKey.value())
+      async () => {
+        await spend(getFirestore(), uid, PERENUAL);
+        return fetchSearchLive(query, perenualApiKey.value());
+      }
     );
   } catch (err) {
+    if (err instanceof HttpsError) throw err;
     throw new HttpsError("unavailable", `Species search failed: ${(err as Error).message}`);
   }
 });
 
 export const fetchSpeciesDetail = onCall({ secrets: [perenualApiKey] }, async (request) => {
-  const id = request.data?.id as number | undefined;
-  if (typeof id !== "number") {
+  const uid = requireUser(request);
+  const id = request.data?.id as number;
+  if (!Number.isSafeInteger(id) || id <= 0) {
     throw new HttpsError("invalid-argument", "id is required.");
   }
 
@@ -150,9 +157,13 @@ export const fetchSpeciesDetail = onCall({ secrets: [perenualApiKey] }, async (r
       "species_detail_cache",
       String(id),
       THIRTY_DAYS_MS,
-      () => fetchDetailLive(id, perenualApiKey.value())
+      async () => {
+        await spend(getFirestore(), uid, PERENUAL);
+        return fetchDetailLive(id, perenualApiKey.value());
+      }
     );
   } catch (err) {
+    if (err instanceof HttpsError) throw err;
     throw new HttpsError("unavailable", `Species detail fetch failed: ${(err as Error).message}`);
   }
 });

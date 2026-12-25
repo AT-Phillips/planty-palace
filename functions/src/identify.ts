@@ -1,36 +1,14 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions";
-import { getFirestore, Firestore } from "firebase-admin/firestore";
+import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
+import { PLANTNET, requireUser, spend } from "./guard";
 import { plantNetApiKey } from "./secrets";
-
-const DAILY_LIMIT = 50;
 
 export interface PlantSuggestion {
   scientificName: string;
   commonName: string | null;
   score: number;
-}
-
-/** Atomically checks and increments a per-user daily counter, throwing once
- * the safety-net cap is hit. Protects against a bug or bad actor burning
- * the whole PlantNet quota - PlantNet calls are inherently per-user and
- * can't be cached like the Perenual/weather lookups. */
-export async function checkAndIncrementRateLimit(db: Firestore, uid: string): Promise<void> {
-  const today = new Date().toISOString().slice(0, 10);
-  const ref = db.collection("usage_limits").doc(`${uid}_${today}`);
-
-  await db.runTransaction(async (tx) => {
-    const doc = await tx.get(ref);
-    const count = doc.exists ? ((doc.data()?.count as number | undefined) ?? 0) : 0;
-    if (count >= DAILY_LIMIT) {
-      throw new HttpsError(
-        "resource-exhausted",
-        "Daily identification limit reached. Try again tomorrow."
-      );
-    }
-    tx.set(ref, { count: count + 1 }, { merge: true });
-  });
 }
 
 export function parseIdentifyResults(data: Record<string, unknown>): PlantSuggestion[] {
@@ -59,8 +37,7 @@ export function isOwnTempUpload(path: unknown, uid: string): path is string {
 export const identifyPlant = onCall(
   { secrets: [plantNetApiKey], timeoutSeconds: 60 },
   async (request) => {
-    const uid = request.auth?.uid;
-    if (!uid) throw new HttpsError("unauthenticated", "Sign-in required.");
+    const uid = requireUser(request);
 
     const imagePath = request.data?.imagePath as unknown;
     const organ = (request.data?.organ as string | undefined) ?? "leaf";
@@ -71,7 +48,7 @@ export const identifyPlant = onCall(
 
     const file = getStorage().bucket().file(imagePath);
     try {
-      await checkAndIncrementRateLimit(getFirestore(), uid);
+      await spend(getFirestore(), uid, PLANTNET);
 
       const [buffer] = await file.download();
 
@@ -86,6 +63,11 @@ export const identifyPlant = onCall(
         // - never the URI, which contains the key itself.
         const body = await response.text().catch(() => "");
         logger.error("identifyPlant failed", { status: response.status, body });
+        if (response.status === 429) {
+          throw new HttpsError("resource-exhausted", "Daily limit reached. Try again tomorrow.");
+        }
+        // PlantNet's way of saying it saw no plant it knows.
+        if (response.status === 404) return [];
         throw new HttpsError("unavailable", `PlantNet returned ${response.status}`);
       }
 

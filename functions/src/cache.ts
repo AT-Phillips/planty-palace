@@ -7,10 +7,11 @@ interface CacheEntry<T> {
 
 /**
  * Turns arbitrary user input into a safe Firestore document ID: lowercase,
- * trimmed, non-alphanumeric characters collapsed to underscores.
+ * trimmed, anything but letters and digits collapsed to underscores. Letters of
+ * every alphabet count, or all searches in Greek would share one entry.
  */
 export function normalizeKey(input: string): string {
-  return input.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 200);
+  return input.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "_").slice(0, 200);
 }
 
 async function getCached<T>(
@@ -35,6 +36,10 @@ async function setCached<T>(
   await db.collection(collection).doc(key).set({ data, cachedAt: Date.now() });
 }
 
+/** Live fetches under way in this instance, so that people asking for the same
+ * thing at the same moment share one. */
+const inFlight = new Map<string, Promise<unknown>>();
+
 /**
  * Fetch-through cache with stale-on-error fallback. A fresh cache hit
  * returns immediately with no live call. A miss or stale entry triggers a
@@ -53,9 +58,17 @@ export async function cachedFetch<T>(
   if (cached && !cached.stale) return cached.data;
 
   try {
-    const fresh = await fetchLive();
-    await setCached(db, collection, key, fresh);
-    return fresh;
+    const id = `${collection}/${key}`;
+    let fetching = inFlight.get(id) as Promise<T> | undefined;
+    if (!fetching) {
+      fetching = (async () => {
+        const fresh = await fetchLive();
+        await setCached(db, collection, key, fresh);
+        return fresh;
+      })().finally(() => inFlight.delete(id));
+      inFlight.set(id, fetching);
+    }
+    return await fetching;
   } catch (err) {
     if (cached) return cached.data;
     throw err;

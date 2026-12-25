@@ -4,10 +4,23 @@
       "collectionGroup": "care_log",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "plantId", "order": "ASCENDING" },
-        { "fieldPath": "wateredAt", "order": "DESCENDING" }
+        {
+          "fieldPath": "plantId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "wateredAt",
+          "order": "DESCENDING"
+        }
       ]
     }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    {
+      "collectionGroup": "usage_limits",
+      "fieldPath": "expireAt",
+      "ttl": true,
+      "indexes": []
+    }
+  ]
 }

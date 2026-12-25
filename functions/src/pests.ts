@@ -1,6 +1,7 @@
 import { onCall } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { cachedFetch, normalizeKey } from "./cache";
+import { PERENUAL, requireUser, searchText, spend } from "./guard";
 import { perenualApiKey } from "./secrets";
 
 const PERENUAL_BASE = "https://perenual.com/api";
@@ -79,7 +80,8 @@ async function fetchPestDiseaseListLive(query: string, apiKey: string): Promise<
 // window as geocoding, and it shares the same daily Perenual quota as
 // species search/detail, so caching aggressively matters just as much here.
 export const searchPestsDiseases = onCall({ secrets: [perenualApiKey] }, async (request) => {
-  const query = (request.data?.query as string | undefined)?.trim();
+  const uid = requireUser(request);
+  const query = searchText(request.data?.query);
   if (!query) return [];
 
   return cachedFetch(
@@ -87,6 +89,9 @@ export const searchPestsDiseases = onCall({ secrets: [perenualApiKey] }, async (
     "pest_disease_cache_v2",
     normalizeKey(query),
     NINETY_DAYS_MS,
-    () => fetchPestDiseaseListLive(query, perenualApiKey.value())
+    async () => {
+      await spend(getFirestore(), uid, PERENUAL);
+      return fetchPestDiseaseListLive(query, perenualApiKey.value());
+    }
   );
 });

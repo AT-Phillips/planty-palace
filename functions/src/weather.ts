@@ -2,9 +2,10 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions";
 import { getFirestore } from "firebase-admin/firestore";
 import { cachedFetch, normalizeKey } from "./cache";
+import { CITIES, requireUser, searchText, spend } from "./guard";
 import { openWeatherApiKey } from "./secrets";
 
-const TWENTY_MINUTES_MS = 20 * 60 * 1000;
+const ONE_HOUR_MS = 60 * 60 * 1000;
 const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
 
 export interface WeatherResult {
@@ -13,11 +14,14 @@ export interface WeatherResult {
   iconCode: string;
 }
 
-/** Rounds to a ~5km grid cell so nearby users share one cached result. */
+/** The middle of the ~10 km square a place is in. Everyone in it shares one
+ * result, and nobody's exact position is stored or passed on. */
+export function gridCell(lat: number, lon: number): [number, number] {
+  return [Math.round(lat * 10) / 10, Math.round(lon * 10) / 10];
+}
+
 export function gridKey(lat: number, lon: number): string {
-  const roundedLat = Math.round(lat * 20) / 20;
-  const roundedLon = Math.round(lon * 20) / 20;
-  return `${roundedLat}_${roundedLon}`;
+  return gridCell(lat, lon).join("_");
 }
 
 export function parseWeather(data: Record<string, unknown>): WeatherResult {
@@ -44,25 +48,24 @@ async function fetchWeatherLive(lat: number, lon: number, apiKey: string): Promi
 }
 
 export const fetchWeather = onCall({ secrets: [openWeatherApiKey] }, async (request) => {
-  const lat = request.data?.lat as number | undefined;
-  const lon = request.data?.lon as number | undefined;
-  if (typeof lat !== "number" || typeof lon !== "number") {
+  requireUser(request);
+  const { lat: exactLat, lon: exactLon } = request.data ?? {};
+  if (!(Math.abs(exactLat) <= 90) || !(Math.abs(exactLon) <= 180)) {
     throw new HttpsError("invalid-argument", "lat and lon are required.");
   }
+  const [lat, lon] = gridCell(Number(exactLat), Number(exactLon));
 
   try {
-    const result = await cachedFetch(
+    return await cachedFetch(
       getFirestore(),
       "weather_cache",
       gridKey(lat, lon),
-      TWENTY_MINUTES_MS,
+      ONE_HOUR_MS,
       () => fetchWeatherLive(lat, lon, openWeatherApiKey.value())
     );
-    logger.info("fetchWeather ok", { lat, lon });
-    return result;
   } catch (err) {
-    logger.error("fetchWeather failed", { lat, lon, error: (err as Error).message });
-    throw new HttpsError("unavailable", `Weather fetch failed: ${(err as Error).message}`);
+    logger.error("fetchWeather failed", { error: (err as Error).message });
+    throw new HttpsError("unavailable", "Weather is unavailable right now.");
   }
 });
 
@@ -131,7 +134,8 @@ export async function fetchGeocodingLive(query: string, apiKey: string): Promise
 // City coordinates are effectively static - a much longer freshness window
 // than live weather is appropriate here.
 export const geocodeCity = onCall({ secrets: [openWeatherApiKey] }, async (request) => {
-  const query = (request.data?.query as string | undefined)?.trim();
+  const uid = requireUser(request);
+  const query = searchText(request.data?.query);
   if (!query) return [];
 
   try {
@@ -140,16 +144,18 @@ export const geocodeCity = onCall({ secrets: [openWeatherApiKey] }, async (reque
       "geocoding_cache",
       normalizeKey(query),
       NINETY_DAYS_MS,
-      () => fetchGeocodingLive(query, openWeatherApiKey.value())
+      async () => {
+        await spend(getFirestore(), uid, CITIES);
+        return fetchGeocodingLive(query, openWeatherApiKey.value());
+      }
     );
-    logger.info("geocodeCity ok", { query, count: results.length });
     return results;
   } catch (err) {
     if (err instanceof NoGeocodingResultsError) {
-      logger.info("geocodeCity no results", { query });
       return [];
     }
-    logger.error("geocodeCity failed", { query, error: (err as Error).message });
-    throw new HttpsError("unavailable", `City search failed: ${(err as Error).message}`);
+    if (err instanceof HttpsError) throw err;
+    logger.error("geocodeCity failed", { error: (err as Error).message });
+    throw new HttpsError("unavailable", "City search is unavailable right now.");
   }
 });
